@@ -185,6 +185,8 @@ pre{background:var(--card);border-radius:12px;padding:12px;font-size:12px;max-he
  </div>
 </div>
 <script src="qrcode.js"></script>
+<script src="supabase.js"></script>
+<script src="config.js"></script>
 <script>
 {
 const FISA_URL=location.origin+location.pathname+'#fisa';
@@ -205,7 +207,7 @@ const zile=n=>n===1?'o zi':`${n}${de(n)}zile`;
 const nowStamp=()=>{const d=new Date();return `${iso(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}`};
 const when=at=>{const[d,t]=at.split('T');const k=diff(today(),d);return (k===0?'azi':k===1?'ieri':fmtS(d))+(t?`, ${t}`:'')};
 const age=b=>{const n=new Date(),d=parse(b);let m=(n.getFullYear()-d.getFullYear())*12+n.getMonth()-d.getMonth();if(n.getDate()<d.getDate())m--;if(m<12)return m===1?'1 lună':`${m} luni`;const y=Math.floor(m/12);return y===1?'1 an':`${y}${de(y)}ani`};
-const uid=()=>Math.random().toString(36).slice(2,9);
+const uid=()=>crypto.randomUUID?crypto.randomUUID():'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16)});
 
 const TYPES={vaccin:{l:'Vaccin',s:'Vaccin'},intern:{l:'Deparazitare internă',s:'Intern'},extern:{l:'Deparazitare externă',s:'Extern'},trat:{l:'Tratament',s:'Trat.'}};
 const PRODUCTS=[
@@ -236,10 +238,15 @@ function seed(){
    r(null,'trat','Otomax, picături auriculare',-150,'','ana','18:00',{note:'Urechea stângă, de 2 ori pe zi, 7 zile'})],
   card:{bg:'sun',badge:true,age:true,since:true},seen:{}};
 }
-let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
-if(!S||!S.pet)S=seed();
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
-const mem=id=>S.members.find(m=>m.id===id)||{name:'Scanare',id:'scan'};
+const CKEY='botic-cloud-v1',MODEK='botic-mode';
+const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}},lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+function load(m){let x;try{x=JSON.parse(lsGet(m==='cloud'?CKEY:KEY))}catch(e){}if(m==='cloud')return x&&x.petId?x:null;if(!x||!x.pet)x=seed();x.mode='demo';return x}
+let S=(lsGet(MODEK)==='cloud'&&load('cloud'))||load('demo');
+const save=()=>lsSet(S.mode==='cloud'?CKEY:KEY,JSON.stringify(S));
+const mem=id=>S.members.find(m=>m.id===id)||{name:(S.records.find(r=>r.by===id)||{}).byName||'Cineva',id};
+const PAL=['#ffcf3a','#8fd3ff','#ffb3a1','#b9e6a8','#d7c2ff','#ffd59e'];
+const col=id=>COLORS[id]||PAL[[...String(id)].reduce((a,c)=>a+c.charCodeAt(0),0)%PAL.length];
+const isCloud=()=>S.mode==='cloud';
 const petImg=()=>S.pet.photo||DOGURL;
 const recsOf=id=>S.records.filter(r=>r.track===id).sort((a,b)=>b.date.localeCompare(a.date)||b.at.localeCompare(a.at));
 function info(t){const rs=recsOf(t.id),last=rs[0],prev=rs[1];const due=last?addD(last.date,t.days):today();const days=diff(due,today());
@@ -257,13 +264,13 @@ function remRow(t){const f=info(t);return `<div class="rem ${f.cls}"><div class=
  ${f.late>0&&f.days>=-3?`<small class="recalc">Doza trecută a întârziat ${zile(f.late)}, așa că reminderul s-a mutat după data reală, nu după cea programată.</small>`:''}</div>
  <button class="btn ${f.days<=3?'pri':''}" data-act="give" data-id="${t.id}">${t.type==='vaccin'?'Făcut':'Am dat-o'}</button></div>`}
 function logList(n,filterOut){const rs=[...S.records].filter(r=>r.src!=='scan'&&(!filterOut||r.by!==filterOut)).sort((a,b)=>b.at.localeCompare(a.at)).slice(0,n);
- return rs.length?`<ul class="log">${rs.map(r=>{const m=mem(r.by);return `<li><span class="dot" style="background:${COLORS[m.id]||'#ddd'}">${esc(m.name.replace('Bunica ','')[0])}</span><div>${esc(m.name)} ${r.type==='vaccin'?'a înregistrat vaccinul':r.type==='trat'?'a început':'a dat'} <b>${esc(r.product)}</b><time>${when(r.at)}</time></div></li>`}).join('')}</ul>`:'<p class="note">Nicio doză încă.</p>'}
+ return rs.length?`<ul class="log">${rs.map(r=>{const m=mem(r.by);return `<li><span class="dot" style="background:${col(m.id)}">${esc(m.name.replace('Bunica ','')[0])}</span><div>${esc(m.name)} ${r.type==='vaccin'?'a înregistrat vaccinul':r.type==='trat'?'a început':'a dat'} <b>${esc(r.product)}</b><time>${when(r.at)}</time></div></li>`}).join('')}</ul>`:'<p class="note">Nicio doză încă.</p>'}
 const V={
 acasa(){const P=S.pet,ok=vacOK(),ts=[...S.tracks].sort((a,b)=>info(a).days-info(b).days);
- return `<section class="cover"><div class="cv-top"><span class="logo">botic<b></b></span><button class="ghost" data-act="tour">Tur demo</button></div>
+ return `<section class="cover"><div class="cv-top"><span class="logo">botic<b></b></span>${isCloud()?`<span class="ghost" style="display:inline-flex;align-items:center;gap:6px">${ic('check',16)} Sincronizat</span>`:'<button class="ghost" data-act="tour">Tur demo</button>'}</div>
  <div class="pet"><img class="av" src="${petImg()}" alt="Poza lui ${esc(P.name)}"><div><h1>${esc(P.name)}</h1><p>${esc(P.breed)} · ${age(P.birth)} · ${esc(P.weight)} kg</p><p>Microcip ${esc(P.chip)}</p></div></div>
  <div class="cv-bot"><span class="badge ${ok?'':'no'}">${ic(ok?'check':'warn',16)} ${ok?vaccinat():'Vaccin întârziat'}</span><button class="ghost" data-act="pet">${ic('edit',16)} Profil</button></div></section>
- ${installBanner()}<section class="sec"><h2>Urmează</h2>${ts.map(remRow).join('')}</section>
+ ${installBanner()}<section class="sec"><h2>Urmează</h2>${ts.map(remRow).join('')||'<p class="note">Niciun reminder încă. Adaugă în Carnet primul vaccin sau prima deparazitare, cu data reală, și reminderul apare aici.</p>'}</section>
  <section class="sec"><h2>Jurnalul familiei <a data-act="go" data-v="familie">Tot jurnalul</a></h2>${logList(4)}</section>`},
 carnet(){const F=S.filter,rs=[...S.records].filter(r=>F==='all'||r.type===F||(F==='dep'&&(r.type==='intern'||r.type==='extern'))).sort((a,b)=>b.date.localeCompare(a.date));
  let y='',out='';for(const r of rs){const ry=r.date.slice(0,4);if(ry!==y){y=ry;out+=`<div class="yr">${ry}</div>`}
@@ -275,12 +282,15 @@ carnet(){const F=S.filter,rs=[...S.records].filter(r=>F==='all'||r.type===F||(F=
  <section class="sec" style="padding-top:0">${out||'<p class="note">Nimic aici încă.</p>'}<button class="btn wide" data-act="add">${ic('plus',18)} Adaugă manual</button></section>`},
 familie(){const me=S.me,others=S.members.filter(m=>m.id!==me);
  const nt=[...S.records].filter(r=>r.by&&r.by!==me&&r.src!=='scan').sort((a,b)=>b.at.localeCompare(a.at)).slice(0,3);
- return `${bar('Familie')}<p class="note" style="margin:0 18px">Simulează telefonul fiecăruia. Schimbă persoana ca să vezi notificările ei.</p>
- <div class="seg" role="tablist">${S.members.map(m=>`<button class="${m.id===me?'on':''}" data-act="me" data-id="${m.id}">${esc(m.name.replace('Bunica ',''))}</button>`).join('')}</div>
+ const top=isCloud()?`<div class="promise" style="margin-top:6px"><h2>Sincronizat live</h2><p>Tot ce adaugă cineva din familie apare imediat pe toate telefoanele.</p>${'Notification' in window&&Notification.permission==='default'?'<button class="btn" style="margin-top:10px;border-color:var(--sunk);color:var(--sunk)" data-act="notif-on">Primește notificări</button>':''}</div>`
+  :`<div class="promise" style="margin-top:6px"><h2>Acum ești în modul demo</h2><p>${load('cloud')?'Carnetul real al familiei te așteaptă.':'Pornește carnetul real și invită familia. Fiecare își vede dozele pe telefonul lui.'}</p><button class="btn pri" style="margin-top:10px" data-act="${load('cloud')?'to-cloud':'cloud-start'}">${load('cloud')?'Înapoi la carnetul familiei':'Pornește carnetul real'}</button></div>
+ <p class="note" style="margin:14px 18px 0">În demo, schimbă persoana ca să vezi notificările ei.</p>
+ <div class="seg" role="tablist">${S.members.map(m=>`<button class="${m.id===me?'on':''}" data-act="me" data-id="${m.id}">${esc(m.name.replace('Bunica ',''))}</button>`).join('')}</div>`;
+ return `${bar('Familie')}${top}
  <section class="sec"><h2>Notificările lui ${esc(mem(me).name.replace('Bunica ',''))}</h2>${nt.map(r=>`<div class="notif">${ic('bell',20)}<div><b>${esc(mem(r.by).name)}</b> ${r.type==='vaccin'?'a înregistrat':'a dat'} ${esc(r.product)} lui ${esc(S.pet.name)}.<div class="note">${when(r.at)}</div></div></div>`).join('')||'<p class="note">Nicio notificare.</p>'}</section>
- <section class="sec"><h2>Cine are grijă de ${esc(S.pet.name)}</h2>${S.members.map(m=>`<div class="mem"><span class="dot" style="background:${COLORS[m.id]||'#ddd'}">${esc(m.name.replace('Bunica ','')[0])}</span><div><b>${esc(m.name)}${m.id===me?' (tu)':''}</b><small>${esc(m.role)} · primește remindere și notificări</small></div></div>`).join('')}
+ <section class="sec"><h2>Cine are grijă de ${esc(S.pet.name)}</h2>${S.members.map(m=>`<div class="mem"><span class="dot" style="background:${col(m.id)}">${esc(m.name.replace('Bunica ','')[0])}</span><div><b>${esc(m.name)}${m.id===me?' (tu)':''}</b><small>${esc(m.role)} · primește remindere și notificări</small></div></div>`).join('')}
  <button class="btn wide" style="margin-top:10px" data-act="invite">${ic('plus',18)} Invită pe cineva</button></section>
- <div class="promise"><h2>Familia e gratuită</h2><p>Oricâți membri, fără abonament. Pensiunea sau vecinul primesc acces temporar.</p></div>
+ ${isCloud()?'':'<div class="promise"><h2>Familia e gratuită</h2><p>Oricâți membri, fără abonament. Pensiunea sau vecinul primesc acces temporar.</p></div>'}
  <section class="sec"><h2>Jurnalul dozelor</h2>${logList(12)}</section>`},
 card(){const c=S.card,bgs=Object.entries(CBG);
  return `${bar('Card pentru story')}<section class="sec" style="padding-top:4px"><img id="cimg" class="cardimg" alt="Cardul lui ${esc(S.pet.name)} pentru story">
@@ -294,7 +304,8 @@ export(){const P=S.pet;return `${bar('Datele tale')}<div class="promise"><h2>Dat
  <button class="opt" data-act="cp-fisa">${ic('book2',26)}<div><b>Fișa medicală, ca text</b><small>Pentru veterinar, pensiune sau groomer. În aplicația reală: PDF.</small></div></button>
  <button class="opt" data-act="dl-json">${ic('data',26)}<div><b>Descarcă toate datele (JSON)</b><small>${S.records.length} înregistrări, profil și remindere. Le poți muta oriunde.</small></div></button>
  <a class="opt" href="#fisa" style="color:inherit;text-decoration:none">${ic('scan',26)}<div><b>Fișa prin link sau QR</b><small>Pagina pe care o deschide QR-ul din card.</small></div></a></section>
- <section class="sec"><h2>Prototip</h2><p class="note" style="margin-top:0">Datele demo stau doar pe acest telefon. Aplicația merge și fără internet.</p><button class="btn wide" data-act="reset">Repornește demo-ul</button></section>`},
+ ${isCloud()?`<section class="sec"><h2>Contul tău</h2><p class="note" style="margin-top:0">Ești ${esc(mem(S.me).name)} în carnetul lui ${esc(P.name)}, împreună cu ${S.members.length-1===1?'încă o persoană':(S.members.length-1)+' alte persoane'}. Contul e legat de acest telefon: dacă îl schimbi, cere cuiva din familie un cod nou de invitație.</p><button class="btn wide" data-act="to-demo">Vezi datele demo</button></section>`
+ :`<section class="sec"><h2>Prototip</h2><p class="note" style="margin-top:0">Datele demo stau doar pe acest telefon. Aplicația merge și fără internet.</p><button class="btn wide" data-act="reset">Repornește demo-ul</button>${load('cloud')?'<button class="btn wide pri" style="margin-top:10px" data-act="to-cloud">Înapoi la carnetul familiei</button>':''}</section>`}`},
 fisa(){const P=S.pet,by=t=>S.records.filter(r=>t.includes(r.type)).sort((a,b)=>b.date.localeCompare(a.date));
  const valid=r=>{const t=S.tracks.find(x=>x.id===r.track);return t?addD(r.date,t.days):''};
  const tbl=(rows,cols)=>rows.length?`<table class="stack"><thead><tr>${cols.map(c=>`<th>${c[0]}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${cols.map(c=>`<td class="${c[2]||''}">${c[1](r)}</td>`).join('')}</tr>`).join('')}</tbody></table>`:'<p class="note">Nimic înregistrat.</p>';
@@ -324,6 +335,61 @@ async function cardBlob(){const src=$('#cimg')?.src;if(!src)return null;return (
 async function shareCard(){const b=await cardBlob();if(!b)return;const f=new File([b],`${S.pet.name}-botic.png`,{type:'image/png'});
  if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:S.pet.name})}catch(e){}}else{download(b,f.name);toast('Imaginea s-a descărcat.')}}
 
+/* ---------- cloud ---------- */
+const CFG=window.BOTIC_CONFIG||{};
+const sb=(CFG.url&&CFG.key&&window.supabase)?supabase.createClient(CFG.url,CFG.key):null;
+let chain=Promise.resolve(),chan=null,pullT;
+const cloudOn=()=>isCloud()&&sb&&S.petId;
+const recRow=r=>({id:r.id,pet_id:S.petId,track:r.track||null,type:r.type,product:r.product,date:r.date,lot:r.lot||'',vet:r.vet||'',note:r.note||'',src:r.src||'manual',by_name:mem(r.by).name,at:r.at});
+function q(fn){if(!cloudOn())return;chain=chain.then(async()=>{const{error}=await fn();if(error)throw error}).catch(e=>{toast('Nu s-a salvat online ('+esc(e.message||e)+'). Reîncarc datele.');schedulePull()})}
+const cl={add:r=>q(()=>sb.from('records').insert(recRow(r))),upd:r=>q(()=>sb.from('records').update(recRow(r)).eq('id',r.id)),
+ del:id=>q(()=>sb.from('records').delete().eq('id',id)),track:t=>t&&q(()=>sb.from('tracks').upsert({id:t.id,pet_id:S.petId,type:t.type,product:t.product,days:t.days})),
+ pet:()=>q(()=>{const{name,species,breed,sex,birth,weight,chip,photo}=S.pet;return sb.from('pets').update({name,species,breed,sex,birth:birth||null,weight,chip,photo}).eq('id',S.petId)})};
+async function pull(){if(!cloudOn())return;const id=S.petId;await chain;
+ let res;try{res=await Promise.all([sb.from('pets').select('*').eq('id',id).maybeSingle(),sb.from('members').select('*').eq('pet_id',id),sb.from('tracks').select('*').eq('pet_id',id),sb.from('records').select('*').eq('pet_id',id)])}catch(e){return}
+ const[p,m,t,r]=res;if(res.some(x=>x.error)){return}
+ if(!p.data){toast('Nu mai ai acces la acest carnet.');lsSet(CKEY,'');toDemo();return}
+ if(S.petId!==id)return;const P=p.data;
+ S.pet={name:P.name,species:P.species,breed:P.breed,sex:P.sex,birth:P.birth||today(),weight:P.weight,chip:P.chip,photo:P.photo};
+ S.members=m.data.map(x=>({id:x.user_id,name:x.name,role:x.role}));S.tracks=t.data.map(x=>({id:x.id,type:x.type,product:x.product,days:x.days}));
+ S.records=r.data.map(x=>({id:x.id,track:x.track,type:x.type,product:x.product,date:x.date,lot:x.lot,vet:x.vet,note:x.note,src:x.src,by:x.by,byName:x.by_name,at:x.at}));
+ save();render()}
+function schedulePull(){clearTimeout(pullT);pullT=setTimeout(pull,350)}
+async function notify(msg){try{if(document.hidden&&window.Notification&&Notification.permission==='granted'){const reg=await navigator.serviceWorker?.getRegistration();if(reg)reg.showNotification('Botic',{body:msg,icon:'icons/icon-192.png',tag:'botic'});else new Notification('Botic',{body:msg})}}catch(e){}}
+function subscribe(){if(!cloudOn())return;if(chan)sb.removeChannel(chan);const f=`pet_id=eq.${S.petId}`;chan=sb.channel('pet-'+S.petId);
+ for(const tb of['records','tracks','members'])chan.on('postgres_changes',{event:'*',schema:'public',table:tb,filter:f},pl=>{
+  if(tb==='records'&&pl.eventType==='INSERT'&&pl.new.by!==S.me){const n=pl.new,msg=`${n.by_name||'Cineva'} ${n.type==='vaccin'?'a înregistrat':'a dat'} ${n.product} lui ${S.pet.name}.`;toast(esc(msg));notify(msg)}
+  schedulePull()});
+ chan.on('postgres_changes',{event:'UPDATE',schema:'public',table:'pets',filter:`id=eq.${S.petId}`},schedulePull);chan.subscribe()}
+async function session(){const{data}=await sb.auth.getSession();if(data.session)return data.session.user;const r=await sb.auth.signInAnonymously();if(r.error)throw r.error;return r.data.user}
+async function enterCloud(petId,uid2,name){save();S={mode:'cloud',petId,me:uid2,myName:name,pet:{name:'…',species:'Câine',breed:'',sex:'M',birth:today(),weight:'',chip:'',photo:''},members:[],tracks:[],records:[],filter:'all',card:{bg:'sun',badge:true,age:true,since:true},seen:{inst:S.seen?.inst}};
+ lsSet(MODEK,'cloud');save();closeSheet();location.hash='acasa';await pull();subscribe();render()}
+function toDemo(){save();if(chan&&sb){sb.removeChannel(chan);chan=null}lsSet(MODEK,'demo');S=load('demo');closeSheet();render()}
+function toCloud(){const c=load('cloud');if(!c)return startSheet();save();S=c;lsSet(MODEK,'cloud');closeSheet();location.hash='acasa';render();boot()}
+async function boot(){if(!isCloud())return;if(!sb){toast('Sincronizarea nu e configurată. Arăt ultima copie salvată.');return}
+ try{const{data}=await sb.auth.getSession();if(!data.session){toast('Sesiunea de pe acest telefon s-a pierdut. Cere un cod nou de invitație.');return}S.me=data.session.user.id}catch(e){}
+ await pull();subscribe()}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&cloudOn())schedulePull()});
+function startSheet(code=''){if(!sb)return sheet('Carnetul familiei','<p style="margin-top:0">Sincronizarea nu e configurată încă pentru această adresă.</p>');
+ sheet('Carnetul familiei',`<p class="note" style="margin-top:0">Nu ai nevoie de parolă sau email. Contul se leagă de acest telefon, iar familia intră cu un cod de invitație.</p><form id="f-start">
+ <label class="fld"><span>Numele tău, cum îl vede familia</span><input name="me" required maxlength="40" value="${esc(S.myName||'')}" autocomplete="given-name"></label>
+ <label class="fld"><span>Cod de invitație, dacă ai primit unul</span><input name="code" maxlength="12" value="${esc(code)}" autocapitalize="characters" placeholder="Lasă gol ca să creezi un carnet nou"></label>
+ <button class="btn pri wide" id="st-go">Continuă</button></form><p class="note">Datele stau într-o bază de date din UE. Le poți exporta oricând.</p>`)}
+async function startCloud(d){const btn=$('#st-go');if(btn){btn.disabled=true;btn.textContent='Se conectează…'}
+ try{const u=await session(),name=d.me.trim();
+  if(d.code.trim()){const{data,error}=await sb.rpc('join_pet',{invite_code:d.code.trim(),my_name:name});if(error)throw error;toast('Ai intrat în familie.');await enterCloud(data,u.id,name)}
+  else{S.myName=name;petForm(true)}}
+ catch(e){toast(/invalid|expirat/.test(e.message||'')?'Codul nu e valid sau a expirat. Cere unul nou.':'Nu m-am putut conecta: '+esc(e.message||e));if(btn){btn.disabled=false;btn.textContent='Continuă'}}}
+async function createPet(p){try{const u=await session();const{data,error}=await sb.rpc('create_pet',{p,my_name:S.myName||'Eu'});if(error)throw error;await enterCloud(data,u.id,S.myName);toast(`Carnetul lui ${esc(p.name)} e gata. Invită familia din tab-ul Familie.`)}
+ catch(e){toast('Nu am putut crea carnetul: '+esc(e.message||e))}}
+function inviteSheet(){sheet('Invită în familie',`<form id="f-inv"><label class="fld"><span>Rol</span><select name="role"><option value="familie">Familie, poate adăuga doze</option><option value="îngrijitor">Îngrijitor, de exemplu pensiunea sau vecinul</option></select></label><button class="btn pri wide">Generează codul</button></form><p class="note">Codul e valabil 7 zile.</p>`)}
+async function makeInvite(role){const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',b=new Uint8Array(6);crypto.getRandomValues(b);const code=[...b].map(x=>A[x%A.length]).join('');
+ const{error}=await sb.from('invites').insert({code,pet_id:S.petId,role});if(error)return toast('Nu am putut crea invitația: '+esc(error.message));
+ const link=`${location.origin}${location.pathname}?join=${code}`,txt=`Hai în carnetul lui ${S.pet.name} pe Botic: ${link} (cod ${code})`;
+ sheet('Invitația e gata',`<p style="margin-top:0">Trimite link-ul pe WhatsApp. Dacă cealaltă persoană are deja aplicația instalată, îi ajunge codul.</p>
+ <div style="font:800 40px Sora,sans-serif;letter-spacing:4px;text-align:center;background:var(--sun);color:var(--sunk);border-radius:16px;padding:14px;margin-bottom:12px">${code}</div>
+ <div class="acts"><button class="btn pri" data-act="sh-inv" data-v="${esc(txt)}">Trimite</button><button class="btn" data-act="cp-inv" data-v="${esc(txt)}">Copiază</button></div><p class="note">Valabil 7 zile, pentru rolul: ${esc(role)}.</p>`)}
+
 /* ---------- render ---------- */
 let cur='';
 function route(){const h=location.hash.slice(1);return V[h]?h:'acasa'}
@@ -346,26 +412,26 @@ async function copy(text,label){try{await navigator.clipboard.writeText(text);to
  catch(e){sheet(label,`<p class="note" style="margin-top:0">Copierea automată e blocată aici. Selectează textul și copiază-l manual.</p><textarea class="fld" style="width:100%;height:50vh;font-size:13px;padding:10px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg)" readonly>${esc(text)}</textarea>`)}}
 
 /* ---------- dose logic ---------- */
-function give(id,force){const t=S.tracks.find(x=>x.id===id),f=info(t),T=today();
+async function give(id,force){if(isCloud()&&!force)await pull();const t=S.tracks.find(x=>x.id===id);if(!t)return;const f=info(t),T=today();
  if(!force&&f.last){const ago=diff(T,f.last.date);if(ago<Math.max(2,t.days/2)){const w=mem(f.last.by).name,when2=ago===0?`azi la ${f.last.at.split('T')[1]}`:`acum ${zile(ago)}`;
   sheet('Stai puțin',`<div class="hint" style="background:#cf351918;display:flex;gap:10px">${ic('warn',24)}<div><b>${esc(w)} a dat deja ${esc(t.product)} ${when2}.</b><br>${t.type==='vaccin'?'Vaccinul e deja înregistrat.':`Următoarea doză e abia pe ${fmt(f.due)}. O doză în plus poate face rău.`}</div></div>
   <div class="acts"><button class="btn pri" data-act="close">Nu o mai dau</button><button class="btn warn" data-act="force" data-id="${id}">Înregistrează oricum</button></div>`);return}}
  const wasLate=f.days<0;const r={id:uid(),track:id,type:t.type,product:t.product,date:T,lot:'',vet:t.type==='vaccin'?'Dr. Elena Popa, Cabinet VetLuna':'',by:S.me,at:nowStamp(),src:'manual',note:''};
- S.records.push(r);save();closeSheet();render();
- const others=S.members.filter(m=>m.id!==S.me).map(m=>m.name).join(' și ');
- toast(`Gata. ${esc(others)} au primit notificare. Următoarea: ${fmt(addD(T,t.days))}${wasLate?', calculată de azi':''}.`,'Anulează',()=>{S.records=S.records.filter(x=>x.id!==r.id);save();render()})}
+ S.records.push(r);save();closeSheet();render();cl.add(r);
+ const others=S.members.filter(m=>m.id!==S.me).map(m=>m.name);
+ toast(`Gata.${others.length?` ${esc(others.join(' și '))} ${others.length>1?'au':'a'} primit notificare.`:''} Următoarea: ${fmt(addD(T,t.days))}${wasLate?', calculată de azi':''}.`,'Anulează',()=>{S.records=S.records.filter(x=>x.id!==r.id);save();render();cl.del(r.id)})}
 
 /* ---------- forms ---------- */
 const opt=(v,cur2,l)=>`<option value="${esc(v)}" ${v===cur2?'selected':''}>${esc(l||v)}</option>`;
-function petForm(){const P=S.pet;sheet('Profilul lui '+P.name,`<form id="f-pet">
- <div style="display:flex;gap:14px;align-items:center;margin-bottom:12px"><img class="av" id="pv" style="width:72px;height:72px;border-color:var(--sun)" src="${petImg()}" alt=""><label class="btn">Schimbă poza<input type="file" accept="image/*" id="pf" hidden></label></div>
+function petForm(create){const P=create?{name:'',species:'Câine',sex:'M',breed:'',birth:'',weight:'',chip:'',photo:''}:S.pet;sheet(create?'Animalul tău':'Profilul lui '+P.name,`<form id="f-pet" ${create?'data-create="1"':''}>
+ <div style="display:flex;gap:14px;align-items:center;margin-bottom:12px"><img class="av" id="pv" style="width:72px;height:72px;border-color:var(--sun)" src="${P.photo||DOGURL}" alt=""><label class="btn">Schimbă poza<input type="file" accept="image/*" id="pf" hidden></label></div>
  <label class="fld"><span>Nume</span><input name="name" value="${esc(P.name)}" required></label>
  <div class="two"><label class="fld"><span>Specie</span><select name="species">${opt('Câine',P.species)}${opt('Pisică',P.species)}</select></label><label class="fld"><span>Sex</span><select name="sex">${opt('M',P.sex,'Mascul')}${opt('F',P.sex,'Femelă')}</select></label></div>
  <label class="fld"><span>Rasă</span><input name="breed" value="${esc(P.breed)}"></label>
  <div class="two"><label class="fld"><span>Data nașterii</span><input type="date" name="birth" value="${esc(P.birth)}" required></label><label class="fld"><span>Greutate (kg)</span><input name="weight" inputmode="decimal" value="${esc(P.weight)}"></label></div>
  <label class="fld"><span>Microcip (15 cifre)</span><input name="chip" inputmode="numeric" value="${esc(P.chip)}"></label>
- <button class="btn pri wide">Salvează</button></form>`);
- $('#pf').onchange=e=>{const file=e.target.files[0];if(!file)return;const img=new Image();img.onload=()=>{const c=document.createElement('canvas'),s=Math.min(1,600/Math.max(img.width,img.height));c.width=img.width*s;c.height=img.height*s;c.getContext('2d').drawImage(img,0,0,c.width,c.height);$('#pv').src=c.toDataURL('image/jpeg',.85);URL.revokeObjectURL(img.src)};img.src=URL.createObjectURL(file)}}
+ <button class="btn pri wide">${create?'Creează carnetul':'Salvează'}</button></form>`);
+ $('#pf').onchange=e=>{const file=e.target.files[0];if(!file)return;const img=new Image();img.onload=()=>{const c=document.createElement('canvas'),s=Math.min(1,480/Math.max(img.width,img.height));c.width=img.width*s;c.height=img.height*s;c.getContext('2d').drawImage(img,0,0,c.width,c.height);$('#pv').src=c.toDataURL('image/jpeg',.8);URL.revokeObjectURL(img.src)};img.src=URL.createObjectURL(file)}}
 function recForm(r){const e=r||{type:'intern',product:'',date:today(),lot:'',vet:'',note:''};
  sheet(r?'Editează înregistrarea':'Adaugă în carnet',`<form id="f-rec" data-id="${r?r.id:''}">
  <label class="fld"><span>Tip</span><select name="type">${Object.entries(TYPES).map(([k,v])=>opt(k,e.type,v.l)).join('')}</select></label>
@@ -379,11 +445,13 @@ function recForm(r){const e=r||{type:'intern',product:'',date:today(),lot:'',vet
  f.product.addEventListener('input',hint);hint()}
 function attach(r){const p=prod(r.product);if(r.type==='trat')return null;
  let t=S.tracks.find(x=>x.product.toLowerCase()===r.product.toLowerCase());if(t)return t.id;
- if(p&&r.type!=='vaccin'){t=S.tracks.find(x=>x.type===r.type);if(t&&r.date>=(info(t).last?.date||'')){t.product=p.n;t.days=p.d;return t.id}}
- if(p){t={id:uid(),type:r.type,product:p.n,days:p.d};S.tracks.push(t);return t.id}return null}
+ if(p&&r.type!=='vaccin'){t=S.tracks.find(x=>x.type===r.type);if(t&&r.date>=(info(t).last?.date||'')){t.product=p.n;t.days=p.d;cl.track(t);return t.id}}
+ if(p){t={id:uid(),type:r.type,product:p.n,days:p.d};S.tracks.push(t);cl.track(t);return t.id}return null}
 document.addEventListener('submit',e=>{e.preventDefault();const f=e.target,d=Object.fromEntries(new FormData(f));
- if(f.id==='f-pet'){const pv=$('#pv').src;Object.assign(S.pet,d,{photo:pv===DOGURL?S.pet.photo:pv});save();closeSheet();render();toast('Profil salvat.')}
- if(f.id==='f-rec'){const id=f.dataset.id;if(id){const r=S.records.find(x=>x.id===id);Object.assign(r,d);r.track=attach(r)}else{const r={id:uid(),...d,by:S.me,at:d.date===today()?nowStamp():d.date+'T12:00',src:'manual'};r.track=attach(r);S.records.push(r)}
+ if(f.id==='f-pet'){const pv=$('#pv').src,photo=pv===DOGURL?'':pv;if(f.dataset.create){createPet({...d,photo});return}Object.assign(S.pet,d,{photo:photo||S.pet.photo});save();closeSheet();render();cl.pet();toast('Profil salvat.')}
+ if(f.id==='f-start'){startCloud(d);return}
+ if(f.id==='f-inv'){makeInvite(d.role);return}
+ if(f.id==='f-rec'){const id=f.dataset.id;if(id){const r=S.records.find(x=>x.id===id);Object.assign(r,d);r.track=attach(r);cl.upd(r)}else{const r={id:uid(),...d,by:S.me,at:d.date===today()?nowStamp():d.date+'T12:00',src:'manual'};r.track=attach(r);S.records.push(r);cl.add(r)}
   save();closeSheet();render();toast(id?'Înregistrare actualizată.':'Adăugat în carnet. Reminderul s-a recalculat după data reală.')}});
 
 /* ---------- scan ---------- */
@@ -398,7 +466,7 @@ const PAGE=`<svg viewBox="0 0 300 400" xmlns="http://www.w3.org/2000/svg"><rect 
  <text x="24" y="356" font-family="Caveat,cursive" font-size="24" fill="#2a3a8f">Milbemax  ${fmtHand(-367)}</text></svg>`;
 function fmtHand(o){const d=parse(addD(today(),o));return `${pad(d.getDate())}.${pad(d.getMonth()+1)}.${String(d.getFullYear()).slice(2)}`}
 const BOX=`<svg viewBox="0 0 300 400" xmlns="http://www.w3.org/2000/svg"><rect width="300" height="400" fill="#dcd6c4"/><path d="M60 110l120-40 70 40v200l-120 40-70-40z" fill="#5b3fa0"/><path d="M60 110l70 40v200l-70-40z" fill="#47307f"/><path d="M130 150l120-40v200l-120 40z" fill="#6c4fc0"/><text x="190" y="190" text-anchor="middle" font-family="Sora,sans-serif" font-weight="800" font-size="22" fill="#fff" transform="rotate(-18 190 190)">Bravecto</text><text x="190" y="216" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#e7defc" transform="rotate(-18 190 216)">500 mg · 10–20 kg</text><text x="196" y="262" text-anchor="middle" font-family="sans-serif" font-weight="700" font-size="13" fill="#ffcf3a" transform="rotate(-18 196 262)">12 săptămâni</text></svg>`;
-function scanStart(){scanPhoto='';sheet('Scanează',`<p class="note" style="margin-top:0">Prima scanare completă e gratuită. Confirmi fiecare rând înainte de import.</p>
+function scanStart(){if(isCloud())return sheet('Scanare',`<p style="margin-top:0">Citirea automată a carnetului vine în pasul următor. Până atunci adaugă înregistrările manual, cu data reală.</p><p class="note">Poți încerca scanarea simulată în modul demo.</p><button class="btn pri wide" data-act="add">Adaugă manual</button>`);scanPhoto='';sheet('Scanează',`<p class="note" style="margin-top:0">Prima scanare completă e gratuită. Confirmi fiecare rând înainte de import.</p>
  <button class="opt" data-act="scan-go" data-v="page">${ic('book2',30)}<div><b>Carnetul de hârtie</b><small>Vaccinuri și deparazitări, inclusiv scrise de mână</small></div></button>
  <button class="opt" data-act="scan-go" data-v="box">${ic('box',30)}<div><b>Cutia sau eticheta produsului</b><small>Aplicația află intervalul și setează reminderul</small></div></button>
  <label class="btn wide" style="margin-top:4px">Folosește o poză din telefon<input type="file" accept="image/*" id="sp" hidden></label>
@@ -461,7 +529,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
  ({give:()=>give(id),force:()=>give(id,true),close:closeSheet,go:()=>location.hash=v,pet:petForm,add:()=>recForm(),rec:()=>recForm(S.records.find(r=>r.id===id)),
   del:()=>{const r=S.records.find(x=>x.id===id);S.records=S.records.filter(x=>x.id!==id);save();closeSheet();render();toast('Înregistrare ștearsă.','Anulează',()=>{S.records.push(r);save();render()})},
   filter:()=>{S.filter=v;save();render()},me:()=>{S.me=id;save();render();toast(`Acum folosești aplicația ca ${esc(mem(id).name)}.`)},
-  invite:()=>sheet('Invită în familie',`<p style="margin-top:0">Trimite link-ul pe WhatsApp sau SMS. Cine îl deschide vede carnetul lui ${esc(S.pet.name)} și primește remindere.</p><div class="hint">example.org/botic/i/K7Q2-BRUNO</div><label class="fld"><span>Rol</span><select><option>Familie (poate adăuga doze)</option><option>Îngrijitor temporar, 14 zile</option><option>Doar citire (pensiune)</option></select></label><p class="note">Link demonstrativ, în prototip nu trimite nimic.</p>`),
+  invite:()=>isCloud()?inviteSheet():sheet('Invită în familie',`<p style="margin-top:0">Trimite link-ul pe WhatsApp sau SMS. Cine îl deschide vede carnetul lui ${esc(S.pet.name)} și primește remindere.</p><div class="hint">example.org/botic/i/K7Q2-BRUNO</div><label class="fld"><span>Rol</span><select><option>Familie (poate adăuga doze)</option><option>Îngrijitor temporar, 14 zile</option><option>Doar citire (pensiune)</option></select></label><p class="note">Link demonstrativ, în prototip nu trimite nimic.</p>`),
   cbg:()=>{S.card.bg=v;save();render()},scan:scanStart,'scan-go':()=>scanGo(v),
   'cp-json':()=>copy(JSON.stringify({exportat:nowStamp(),animal:S.pet,remindere:S.tracks,inregistrari:S.records,familie:S.members},(k,val)=>k==='photo'&&val?'(imagine)':val,2),'Exportul JSON'),
   'cp-fisa':()=>copy(fisaText(),'Fișa medicală'),
@@ -469,12 +537,16 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
   'share-card':shareCard,'dl-card':async()=>{const b=await cardBlob();if(b){download(b,`${S.pet.name}-botic.png`)}},
   install:async()=>{if(!deferredPrompt)return;deferredPrompt.prompt();await deferredPrompt.userChoice;deferredPrompt=null;render()},
   'inst-x':()=>{S.seen.inst=1;save();render()},
+  'cloud-start':()=>startSheet(),'to-cloud':()=>toCloud(),'to-demo':()=>toDemo(),
+  'notif-on':async()=>{try{await Notification.requestPermission()}catch(e){}render()},
+  'cp-inv':()=>copy(b.dataset.v,'Invitația'),'sh-inv':async()=>{try{await navigator.share({text:b.dataset.v})}catch(e){copy(b.dataset.v,'Invitația')}},
   reset:()=>sheet('Repornești demo-ul?',`<p style="margin-top:0">Se șterg modificările tale și revin datele lui Bruno.</p><div class="acts"><button class="btn" data-act="close">Nu</button><button class="btn warn" data-act="reset2">Da, repornește</button></div>`),
   reset2:()=>{S=seed();save();closeSheet();location.hash='acasa';render();toast('Demo repornit.')},
   tour:()=>sheet('Tur demo',`<ol style="padding-left:20px;margin-top:0"><li>Apasă <b>Am dat-o</b> la Milbemax, care e întârziat. Reminderul se recalculează de azi.</li><li>În <b>Familie</b>, treci pe Mihai: vezi notificarea. Încearcă să dai din nou: aplicația te oprește.</li><li>Apasă <b>Scanează</b> și importă carnetul de hârtie, apoi cutia de Bravecto.</li><li>În <b>Card</b>, alege fundalul și salvează imaginea pentru story.</li><li>În <b>Export</b>, vezi fișa pe care o deschide QR-ul.</li></ol><button class="btn pri wide" data-act="close">Încep</button>`)
  })[a]?.()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
-render();
+render();boot();
+{const jc=new URLSearchParams(location.search).get('join');if(jc){history.replaceState(null,'',location.pathname+location.hash);setTimeout(()=>startSheet(jc.toUpperCase()),300)}}
 if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
