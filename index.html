@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffcf3a">
+<meta name="description" content="Carnetul de sănătate al animalului, folosit de toată familia.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Botic">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>Botic · prototip</title>
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+/* VOICE: warm, trustworthy, family; a product that looks shipped, not a mock.
+   IDEA: the yellow paper pet booklet with peel-off vaccine stickers, made digital and shared.
+   PICTURE: the phone app itself; entries drawn as stickers with lot barcodes; the story card.
+   COLOUR and TYPE: booklet yellow cover, near-black ink, white pages; tomato for late. Sora + Nunito Sans, Caveat for handwriting.
+   LAYOUT: phone shell with bottom tabs; on wide screens a short guide sits beside the phone. */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#14130f);--card:light-dark(#f5f3ec,#1f1d18);--ink:light-dark(#1b1a17,#f3f0e6);--mute:light-dark(#67635a,#a9a496);
+--line:light-dark(#e6e2d6,#34312a);--sun:#ffcf3a;--sunk:#1b1a17;--late:light-dark(#cf3519,#ff7a5c);--soon:light-dark(#a35f00,#ffb547);--ok:light-dark(#11704f,#53d3a6);
+--vaccin:light-dark(#3e4fd0,#8e9bff);--intern:light-dark(#c45f12,#ffa45c);--extern:light-dark(#0f7a6c,#4fd1bf);--trat:light-dark(#9c3b70,#ef8cc2);
+--desk:light-dark(#ffe58a,#221f14)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Nunito Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.logo{font-family:Sora,system-ui,sans-serif;line-height:1.08;margin:0;text-wrap:balance}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--vaccin);outline-offset:2px}
+.i{flex:none;vertical-align:middle}
+.wrap{display:flex;justify-content:center;gap:56px;min-height:100%}
+.intro{display:none}
+.shell{width:100%;height:100dvh;display:flex;flex-direction:column;background:var(--sun);position:relative;overflow:hidden;padding-top:env(safe-area-inset-top)}
+main{background:var(--bg)}
+.inst{display:flex;gap:10px;align-items:center;background:var(--ink);color:var(--bg);margin:12px 18px 0;border-radius:14px;padding:10px 12px;font-size:14px}
+.inst span{flex:1}.inst .btn{border-color:var(--bg);color:var(--bg);min-height:40px;padding:6px 12px}.inst .x{background:transparent;color:var(--bg);width:36px;height:36px}
+main{flex:1;overflow-y:auto;overscroll-behavior:contain;padding-bottom:28px}
+@media(min-width:900px){
+ body{background:var(--desk)}
+ .wrap{align-items:center;padding:24px}
+ .intro{display:block;max-width:360px}
+ .intro h1{font-size:44px;margin-bottom:14px}
+ .intro p{font-size:17px;color:var(--ink)}
+ .intro ol{padding-left:20px;margin:18px 0}.intro li{margin:8px 0}
+ .shell{width:400px;height:min(860px,calc(100vh - 48px));border-radius:38px;border:10px solid #1b1a17;box-shadow:0 30px 60px -20px #0006}
+}
+.note{font-size:13px;color:var(--mute)}
+/* cover */
+.cover{background:var(--sun);color:var(--sunk);padding:16px 18px 18px;border-radius:0 0 28px 28px}
+.cv-top{display:flex;justify-content:space-between;align-items:center}
+.logo{font-weight:800;font-size:22px;letter-spacing:-.5px}
+.logo b{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--late);margin-left:2px}
+.pet{display:flex;gap:16px;align-items:center;margin:18px 0 16px}
+.av{width:92px;height:92px;border-radius:50%;object-fit:cover;border:4px solid #fff;background:#fff;flex:none}
+.pet h1{font-size:38px;font-weight:800}
+.pet p{margin:4px 0 0;font-size:15px}
+.cv-bot{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.ghost{background:#1b1a1712;border:0;border-radius:999px;padding:8px 14px;min-height:40px;color:var(--sunk);font-weight:700;font-size:14px}
+.badge{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:7px 13px;font-weight:700;font-size:14px;background:#11704f;color:#fff}
+.badge.no{background:#cf3519}
+/* top bar for inner views */
+.bar{display:flex;align-items:center;gap:12px;padding:16px 18px 6px}
+.bar h1{font-size:28px;font-weight:800;flex:1}
+.bar img{width:40px;height:40px;border-radius:50%;object-fit:cover;border:2px solid var(--sun)}
+.sec{padding:18px 18px 4px}
+.sec h2{font-size:18px;font-weight:700;margin-bottom:10px;display:flex;justify-content:space-between;align-items:baseline}
+.sec h2 a,.lnk{font:600 14px "Nunito Sans",sans-serif;color:var(--vaccin);cursor:pointer;background:none;border:0;padding:0}
+/* reminders */
+.rem{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}
+.rem:last-child{border-bottom:0}
+.tag{width:46px;height:46px;border-radius:12px;display:grid;place-items:center;font:700 11px Sora,sans-serif;color:#fff;text-align:center;line-height:1.1}
+.t-vaccin{background:var(--vaccin)}.t-intern{background:var(--intern)}.t-extern{background:var(--extern)}.t-trat{background:var(--trat)}
+:root .tag{color:light-dark(#fff,#14130f)}
+.rb b{display:block;font-size:16px}
+.rb span{display:block;font-weight:700;font-size:14px}
+.rb small{display:block;color:var(--mute);font-size:13px;line-height:1.35;margin-top:2px}
+.rb .recalc{color:var(--ink);background:var(--card);border-radius:8px;padding:6px 8px;margin-top:6px}
+.late .rb span{color:var(--late)}.soon .rb span{color:var(--soon)}.ok .rb span{color:var(--ok)}
+.btn{border:1.5px solid var(--ink);background:transparent;border-radius:999px;padding:9px 14px;min-height:44px;font-weight:700;font-size:14px;white-space:nowrap;display:inline-flex;align-items:center;gap:6px;justify-content:center}
+.btn.pri{background:var(--ink);color:var(--bg)}
+.btn.sun{background:var(--sun);color:var(--sunk);border-color:var(--sun)}
+.btn.warn{background:var(--late);border-color:var(--late);color:#fff}
+.btn.wide{width:100%}
+.log{list-style:none;margin:0;padding:0}
+.log li{display:flex;gap:10px;align-items:flex-start;padding:9px 0;font-size:15px}
+.dot{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font:700 13px Sora,sans-serif;color:#1b1a17;flex:none}
+.log time{display:block;color:var(--mute);font-size:13px}
+/* carnet */
+.chips{display:flex;gap:8px;overflow-x:auto;padding:8px 18px 4px;scrollbar-width:none}
+.chip{border:1.5px solid var(--line);background:var(--bg);border-radius:999px;padding:8px 14px;min-height:40px;font-weight:700;font-size:14px;white-space:nowrap;flex:none}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.yr{font:700 14px Sora,sans-serif;color:var(--mute);margin:18px 0 8px}
+.stk{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;width:100%;text-align:left;background:var(--card);border:0;border-radius:14px;padding:12px 14px;margin-bottom:10px;position:relative;border-left:6px solid var(--c)}
+.stk .lbl{background:light-dark(#fff,#2a2722);border:1px dashed var(--line);border-radius:8px;padding:6px 8px;margin-top:6px;font-size:12px;display:flex;gap:10px;align-items:center}
+.bars{height:22px;width:58px;flex:none;background:repeating-linear-gradient(90deg,var(--ink) 0 2px,transparent 2px 4px,var(--ink) 4px 5px,transparent 5px 8px)}
+.stk b{font-size:16px}.stk .meta{font-size:13px;color:var(--mute)}
+.stk .d{font:700 14px Sora,sans-serif;text-align:right;white-space:nowrap}
+.src{display:inline-block;font-size:12px;font-weight:700;color:var(--extern);margin-top:4px}
+.fab{position:absolute;right:18px;bottom:86px;z-index:5;box-shadow:0 10px 24px -8px #0007}
+/* nav */
+nav.tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-top:1px solid var(--line);background:var(--bg);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+nav.tabs a{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;font-weight:700;color:var(--mute);text-decoration:none;padding:6px 0;min-height:48px;border-radius:12px}
+nav.tabs a.on{color:var(--ink)}
+nav.tabs a.on .i{background:var(--sun);color:var(--sunk);border-radius:999px;width:46px;padding:2px 11px}
+/* family */
+.seg{display:flex;gap:6px;background:var(--card);padding:5px;border-radius:999px;margin:6px 18px 0}
+.seg button{flex:1;border:0;background:transparent;border-radius:999px;padding:8px 6px;min-height:42px;font-weight:700;font-size:14px}
+.seg button.on{background:var(--bg);box-shadow:0 1px 3px #0003}
+.notif{background:var(--card);border-radius:14px;padding:12px 14px;margin-bottom:8px;display:flex;gap:10px;align-items:flex-start;font-size:15px}
+.notif .i{color:var(--soon);margin-top:2px}
+.mem{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.mem:last-child{border-bottom:0}.mem div{flex:1}.mem small{display:block;color:var(--mute);font-size:13px}
+.promise{background:var(--sun);color:var(--sunk);border-radius:18px;padding:16px 18px;margin:16px 18px 0}
+.promise h2{font-size:20px;margin-bottom:6px}.promise p{margin:0;font-size:15px}
+/* card */
+.cardimg{display:block;width:min(260px,70%);aspect-ratio:9/16;margin:8px auto 10px;border-radius:18px;box-shadow:0 18px 40px -16px #0008;background:var(--card);object-fit:cover}
+.swatches{display:flex;gap:10px;flex-wrap:wrap}
+.sw{width:44px;height:44px;border-radius:50%;border:3px solid var(--bg);box-shadow:0 0 0 1.5px var(--line)}
+.sw.on{box-shadow:0 0 0 3px var(--ink)}
+.tog{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);font-size:15px;gap:12px}
+.tog input{width:22px;height:22px;accent-color:var(--ink)}
+/* forms + sheet */
+.fld{display:block;margin-bottom:12px}
+.fld span{display:block;font-size:13px;font-weight:700;color:var(--mute);margin-bottom:4px}
+.fld input,.fld select,.fld textarea{width:100%;font-size:16px;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);min-height:44px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.hint{background:var(--card);border-radius:12px;padding:10px 12px;font-size:14px;margin-bottom:12px}
+.ov{position:absolute;inset:0;background:#0007;z-index:20;display:flex;align-items:flex-end;animation:fade .2s}
+.sheet{background:var(--bg);width:100%;max-height:92%;overflow-y:auto;border-radius:24px 24px 0 0;padding:10px 18px 22px}
+.sheet .grab{width:42px;height:5px;border-radius:9px;background:var(--line);margin:0 auto 10px}
+.sh-h{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
+.sh-h h2{font-size:22px}
+.x{border:0;background:var(--card);border-radius:50%;width:40px;height:40px;display:grid;place-items:center;flex:none}
+.acts{display:flex;gap:10px;margin-top:14px}.acts .btn{flex:1}
+.toast{position:absolute;left:12px;right:12px;bottom:78px;z-index:30;background:var(--ink);color:var(--bg);border-radius:14px;padding:12px 14px;display:flex;gap:10px;align-items:center;font-size:14px;animation:up .25s}
+.toast button{background:none;border:0;color:var(--sun);font-weight:800;min-height:36px}
+@keyframes fade{from{opacity:0}}@keyframes up{from{transform:translateY(12px);opacity:0}}
+/* scan */
+.scanbox{position:relative;border-radius:16px;overflow:hidden;background:#e9e4d4;aspect-ratio:3/4;max-height:52vh;margin:0 auto 12px}
+.scanbox svg,.scanbox img{width:100%;height:100%;display:block;object-fit:cover}
+.beam{position:absolute;left:0;right:0;height:60px;top:-60px;background:linear-gradient(180deg,transparent,#ffcf3a99 80%,#ffcf3a);animation:beam 1.6s ease-in-out infinite}
+@keyframes beam{to{top:100%}}
+.cf{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;background:var(--card);border-radius:14px;padding:12px;margin-bottom:10px}
+.cf input[type=checkbox]{width:22px;height:22px;margin-top:4px;accent-color:var(--ink)}
+.cf .two input{font-size:16px;padding:8px 10px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);width:100%;min-height:42px}
+.crop{font:600 22px Caveat,cursive;background:#fbf7ea;color:#2a3a8f;border-radius:8px;padding:2px 8px;margin:6px 0;display:inline-block}
+.crop.print{font:700 12px "Nunito Sans",sans-serif;color:#1b1a17;border:1px dashed #999}
+.conf{font-size:12px;font-weight:800;border-radius:999px;padding:2px 8px;margin-left:6px;white-space:nowrap}
+.hi{background:#11704f22;color:var(--ok)}.lo{background:#cf351922;color:var(--late)}
+.opt{display:flex;gap:14px;align-items:center;width:100%;text-align:left;background:var(--card);border:0;border-radius:16px;padding:16px;margin-bottom:10px}
+.opt b{display:block;font-size:17px}.opt small{color:var(--mute);font-size:14px}
+/* fisa + export */
+table{width:100%;border-collapse:collapse;font-size:14px;margin-bottom:6px}
+th{text-align:left;font-size:12px;color:var(--mute);font-weight:700;padding:6px 6px 6px 0;border-bottom:1.5px solid var(--ink)}
+td{padding:8px 6px 8px 0;border-bottom:1px solid var(--line);vertical-align:top}
+td.n{white-space:nowrap}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;font-size:15px;margin:0}
+.kv dt{color:var(--mute)}.kv dd{margin:0;font-weight:700}
+pre{background:var(--card);border-radius:12px;padding:12px;font-size:12px;max-height:220px;overflow:auto;white-space:pre-wrap;word-break:break-all}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}.beam{top:40%}}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <aside class="intro">
+  <h1>Botic, carnetul de sănătate al familiei</h1>
+  <p>Prototip instalabil. Deschide adresa pe telefon și adaug-o pe ecranul principal. Datele sunt demonstrative și rămân doar pe dispozitiv.</p>
+  <ol>
+   <li>Pe <b>Acasă</b>, apasă „Am dat-o” la Milbemax.</li>
+   <li>În <b>Familie</b>, schimbă pe Mihai și încearcă din nou: aplicația te oprește înainte de doza dublă.</li>
+   <li>În <b>Carnet</b>, apasă „Scanează” și importă carnetul de hârtie sau cutia de Bravecto.</li>
+   <li>În <b>Card</b>, generează imaginea pentru story cu QR-ul spre fișă.</li>
+  </ol>
+  <p class="note">Numele Botic e de lucru. Produsele și intervalele sunt orientative.</p>
+ </aside>
+ <div class="shell" id="shell">
+  <main id="v" aria-live="polite"></main>
+  <nav class="tabs" id="tabs"></nav>
+ </div>
+</div>
+<script src="qrcode.js"></script>
+<script>
+{
+const FISA_URL=location.origin+location.pathname+'#fisa';
+const KEY='botic-demo-v1';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const iso=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const parse=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const today=()=>iso(new Date());
+const addD=(s,n)=>{const d=parse(s);d.setDate(d.getDate()+n);return iso(d)};
+const diff=(a,b)=>Math.round((parse(a)-parse(b))/864e5);
+const MON=['ian.','feb.','mar.','apr.','mai','iun.','iul.','aug.','sept.','oct.','nov.','dec.'];
+const fmt=s=>{const d=parse(s);return `${d.getDate()} ${MON[d.getMonth()]} ${d.getFullYear()}`};
+const fmtS=s=>{const d=parse(s);return d.getFullYear()===new Date().getFullYear()?`${d.getDate()} ${MON[d.getMonth()]}`:fmt(s)};
+const de=n=>(n%100===0||n%100>=20)&&n>=20?' de ':' ';
+const zile=n=>n===1?'o zi':`${n}${de(n)}zile`;
+const nowStamp=()=>{const d=new Date();return `${iso(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}`};
+const when=at=>{const[d,t]=at.split('T');const k=diff(today(),d);return (k===0?'azi':k===1?'ieri':fmtS(d))+(t?`, ${t}`:'')};
+const age=b=>{const n=new Date(),d=parse(b);let m=(n.getFullYear()-d.getFullYear())*12+n.getMonth()-d.getMonth();if(n.getDate()<d.getDate())m--;if(m<12)return m===1?'1 lună':`${m} luni`;const y=Math.floor(m/12);return y===1?'1 an':`${y}${de(y)}ani`};
+const uid=()=>Math.random().toString(36).slice(2,9);
+
+const TYPES={vaccin:{l:'Vaccin',s:'Vaccin'},intern:{l:'Deparazitare internă',s:'Intern'},extern:{l:'Deparazitare externă',s:'Extern'},trat:{l:'Tratament',s:'Trat.'}};
+const PRODUCTS=[
+ {n:'Nobivac Rabies',t:'vaccin',d:365,why:'antirabic, obligatoriu anual'},
+ {n:'Nobivac DHPPi+L',t:'vaccin',d:365,why:'vaccin polivalent, rapel anual'},
+ {n:'Milbemax',t:'intern',d:90,why:'recomandarea uzuală: la 3 luni'},
+ {n:'Drontal Plus',t:'intern',d:90,why:'recomandarea uzuală: la 3 luni'},
+ {n:'NexGard',t:'extern',d:30,why:'protecție o lună'},
+ {n:'Bravecto (comprimat)',t:'extern',d:84,why:'protecție 12 săptămâni'},
+ {n:'Frontline Combo (pipetă)',t:'extern',d:30,why:'protecție o lună'}];
+const prod=n=>PRODUCTS.find(p=>p.n.toLowerCase()===String(n).trim().toLowerCase());
+const COLORS={ana:'#ffcf3a',mihai:'#8fd3ff',ioana:'#ffb3a1'};
+const DOG='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><rect width="200" height="200" fill="#ffe9a3"/><ellipse cx="100" cy="196" rx="72" ry="42" fill="#c98a4b"/><path d="M54 66c-24 6-32 54-19 80 8 16 27 10 29-6l6-62z" fill="#6b3f1f"/><path d="M146 66c24 6 32 54 19 80-8 16-27 10-29-6l-6-62z" fill="#6b3f1f"/><ellipse cx="100" cy="98" rx="48" ry="54" fill="#d9a066"/><path d="M100 46c-8 0-12 20-12 40v56h24V86c0-20-4-40-12-40z" fill="#fff4e4"/><ellipse cx="100" cy="136" rx="31" ry="23" fill="#fff4e4"/><circle cx="79" cy="94" r="7" fill="#1b1a17"/><circle cx="121" cy="94" r="7" fill="#1b1a17"/><circle cx="81" cy="92" r="2.2" fill="#fff"/><circle cx="123" cy="92" r="2.2" fill="#fff"/><ellipse cx="100" cy="123" rx="12" ry="8" fill="#1b1a17"/><path d="M100 131v8m-10 2c5 5 15 5 20 0" stroke="#1b1a17" stroke-width="3" fill="none" stroke-linecap="round"/></svg>';
+const DOGURL='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(DOG);
+const I={home:'<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>',book:'<path d="M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3zM5 17a3 3 0 013-3h11"/>',users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0113 0M16 4.5a3.5 3.5 0 010 7M18 14a5 5 0 013.5 6"/>',card:'<rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M9 17h6"/>',data:'<path d="M12 3v12m-5-5l5 5 5-5M4 19h16"/>',scan:'<path d="M4 8V5a1 1 0 011-1h3M16 4h3a1 1 0 011 1v3M20 16v3a1 1 0 01-1 1h-3M8 20H5a1 1 0 01-1-1v-3M4 12h16"/>',plus:'<path d="M12 5v14M5 12h14"/>',check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',x:'<path d="M6 6l12 12M18 6L6 18"/>',bell:'<path d="M6 16V11a6 6 0 0112 0v5l1.5 2h-15zM10 20.5a2 2 0 004 0"/>',back:'<path d="M15 5l-7 7 7 7"/>',book2:'<path d="M4 5h6a2 2 0 012 2v13a2 2 0 00-2-2H4zM20 5h-6a2 2 0 00-2 2v13a2 2 0 012-2h6z"/>',box:'<path d="M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10"/>',edit:'<path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/>',warn:'<path d="M12 3l10 18H2zM12 10v5M12 18v.5"/>'};
+const ic=(n,s=22)=>`<svg class="i" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[n]}</svg>`;
+
+function seed(){
+ const T=today(),r=(track,type,product,off,lot,by,time,extra={})=>({id:uid(),track,type,product,date:addD(T,off),lot,vet:type==='vaccin'||type==='trat'?'Dr. Elena Popa, Cabinet VetLuna':'',by,at:addD(T,off)+'T'+time,src:'manual',note:'',...extra});
+ return {pet:{name:'Bruno',species:'Câine',breed:'Beagle metis',sex:'M',birth:addD(T,-1960),weight:'14,2',chip:'642 0981 0034 5521',photo:''},
+  me:'ana',filter:'all',
+  members:[{id:'ana',name:'Ana',role:'administrator'},{id:'mihai',name:'Mihai',role:'familie'},{id:'ioana',name:'Bunica Ioana',role:'îngrijitor'}],
+  tracks:[{id:'rab',type:'vaccin',product:'Nobivac Rabies',days:365},{id:'dhp',type:'vaccin',product:'Nobivac DHPPi+L',days:365},{id:'int',type:'intern',product:'Milbemax',days:90},{id:'ext',type:'extern',product:'NexGard',days:30}],
+  records:[r('rab','vaccin','Nobivac Rabies',-705,'A231B04','ana','10:30'),r('rab','vaccin','Nobivac Rabies',-340,'B402C11','ana','11:05'),
+   r('dhp','vaccin','Nobivac DHPPi+L',-715,'D550K09','ana','10:40'),r('dhp','vaccin','Nobivac DHPPi+L',-350,'D812K03','mihai','17:20'),
+   r('int','intern','Milbemax',-277,'','ioana','09:10'),r('int','intern','Milbemax',-187,'','ana','08:02'),r('int','intern','Milbemax',-97,'','mihai','20:15'),
+   r('ext','extern','NexGard',-92,'','ana','08:40'),r('ext','extern','NexGard',-62,'','ioana','12:30'),r('ext','extern','NexGard',-26,'','mihai','19:45'),
+   r(null,'trat','Otomax, picături auriculare',-150,'','ana','18:00',{note:'Urechea stângă, de 2 ori pe zi, 7 zile'})],
+  card:{bg:'sun',badge:true,age:true,since:true},seen:{}};
+}
+let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!S||!S.pet)S=seed();
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const mem=id=>S.members.find(m=>m.id===id)||{name:'Scanare',id:'scan'};
+const petImg=()=>S.pet.photo||DOGURL;
+const recsOf=id=>S.records.filter(r=>r.track===id).sort((a,b)=>b.date.localeCompare(a.date)||b.at.localeCompare(a.at));
+function info(t){const rs=recsOf(t.id),last=rs[0],prev=rs[1];const due=last?addD(last.date,t.days):today();const days=diff(due,today());
+ const late=last&&prev?diff(last.date,addD(prev.date,t.days)):0;return{last,due,days,late,cls:days<0?'late':days<=14?'soon':'ok'}}
+const vacOK=()=>S.tracks.filter(t=>t.type==='vaccin').every(t=>info(t).days>=0);
+const lastVac=()=>S.records.filter(r=>r.type==='vaccin').map(r=>r.date).sort().pop();
+const statusTxt=f=>f.days<0?`Întârziat ${zile(-f.days)}`:f.days===0?'Azi':f.days<=14?`În ${zile(f.days)}`:'La zi';
+const vaccinat=()=>S.pet.sex==='F'?'Vaccinată la zi':'Vaccinat la zi';
+
+/* ---------- views ---------- */
+const TABS=[['acasa','home','Acasă'],['carnet','book','Carnet'],['familie','users','Familie'],['card','card','Card'],['export','data','Export']];
+const bar=t=>`<div class="bar"><h1>${t}</h1><img src="${petImg()}" alt=""></div>`;
+function remRow(t){const f=info(t);return `<div class="rem ${f.cls}"><div class="tag t-${t.type}">${TYPES[t.type].s}</div><div class="rb"><b>${esc(t.product)}</b><span>${statusTxt(f)} · ${fmtS(f.due)}</span>
+ ${f.last?`<small>Ultima: ${fmtS(f.last.date)}, ${t.type==='vaccin'?'înregistrată':'dată'} de ${esc(mem(f.last.by).name)}</small>`:''}
+ ${f.late>0&&f.days>=-3?`<small class="recalc">Doza trecută a întârziat ${zile(f.late)}, așa că reminderul s-a mutat după data reală, nu după cea programată.</small>`:''}</div>
+ <button class="btn ${f.days<=3?'pri':''}" data-act="give" data-id="${t.id}">${t.type==='vaccin'?'Făcut':'Am dat-o'}</button></div>`}
+function logList(n,filterOut){const rs=[...S.records].filter(r=>r.src!=='scan'&&(!filterOut||r.by!==filterOut)).sort((a,b)=>b.at.localeCompare(a.at)).slice(0,n);
+ return rs.length?`<ul class="log">${rs.map(r=>{const m=mem(r.by);return `<li><span class="dot" style="background:${COLORS[m.id]||'#ddd'}">${esc(m.name.replace('Bunica ','')[0])}</span><div>${esc(m.name)} ${r.type==='vaccin'?'a înregistrat vaccinul':r.type==='trat'?'a început':'a dat'} <b>${esc(r.product)}</b><time>${when(r.at)}</time></div></li>`}).join('')}</ul>`:'<p class="note">Nicio doză încă.</p>'}
+const V={
+acasa(){const P=S.pet,ok=vacOK(),ts=[...S.tracks].sort((a,b)=>info(a).days-info(b).days);
+ return `<section class="cover"><div class="cv-top"><span class="logo">botic<b></b></span><button class="ghost" data-act="tour">Tur demo</button></div>
+ <div class="pet"><img class="av" src="${petImg()}" alt="Poza lui ${esc(P.name)}"><div><h1>${esc(P.name)}</h1><p>${esc(P.breed)} · ${age(P.birth)} · ${esc(P.weight)} kg</p><p>Microcip ${esc(P.chip)}</p></div></div>
+ <div class="cv-bot"><span class="badge ${ok?'':'no'}">${ic(ok?'check':'warn',16)} ${ok?vaccinat():'Vaccin întârziat'}</span><button class="ghost" data-act="pet">${ic('edit',16)} Profil</button></div></section>
+ ${installBanner()}<section class="sec"><h2>Urmează</h2>${ts.map(remRow).join('')}</section>
+ <section class="sec"><h2>Jurnalul familiei <a data-act="go" data-v="familie">Tot jurnalul</a></h2>${logList(4)}</section>`},
+carnet(){const F=S.filter,rs=[...S.records].filter(r=>F==='all'||r.type===F||(F==='dep'&&(r.type==='intern'||r.type==='extern'))).sort((a,b)=>b.date.localeCompare(a.date));
+ let y='',out='';for(const r of rs){const ry=r.date.slice(0,4);if(ry!==y){y=ry;out+=`<div class="yr">${ry}</div>`}
+  out+=`<button class="stk" style="--c:var(--${r.type})" data-act="rec" data-id="${r.id}"><div><b>${esc(r.product)}</b><div class="meta">${TYPES[r.type].l}${r.vet?' · '+esc(r.vet):''}</div>
+  ${r.lot?`<div class="lbl"><span class="bars"></span><span>Lot ${esc(r.lot)}</span></div>`:''}${r.note?`<div class="meta">${esc(r.note)}</div>`:''}
+  ${r.src==='scan'?`<span class="src">Din carnetul scanat · poza originală atașată</span>`:''}</div><div class="d">${fmtS(r.date)}</div></button>`}
+ const ch=[['all','Toate'],['vaccin','Vaccinuri'],['dep','Deparazitare'],['trat','Tratamente']];
+ return `${bar('Carnet')}<div class="chips">${ch.map(([k,l])=>`<button class="chip ${F===k?'on':''}" data-act="filter" data-v="${k}">${l}</button>`).join('')}</div>
+ <section class="sec" style="padding-top:0">${out||'<p class="note">Nimic aici încă.</p>'}<button class="btn wide" data-act="add">${ic('plus',18)} Adaugă manual</button></section>`},
+familie(){const me=S.me,others=S.members.filter(m=>m.id!==me);
+ const nt=[...S.records].filter(r=>r.by&&r.by!==me&&r.src!=='scan').sort((a,b)=>b.at.localeCompare(a.at)).slice(0,3);
+ return `${bar('Familie')}<p class="note" style="margin:0 18px">Simulează telefonul fiecăruia. Schimbă persoana ca să vezi notificările ei.</p>
+ <div class="seg" role="tablist">${S.members.map(m=>`<button class="${m.id===me?'on':''}" data-act="me" data-id="${m.id}">${esc(m.name.replace('Bunica ',''))}</button>`).join('')}</div>
+ <section class="sec"><h2>Notificările lui ${esc(mem(me).name.replace('Bunica ',''))}</h2>${nt.map(r=>`<div class="notif">${ic('bell',20)}<div><b>${esc(mem(r.by).name)}</b> ${r.type==='vaccin'?'a înregistrat':'a dat'} ${esc(r.product)} lui ${esc(S.pet.name)}.<div class="note">${when(r.at)}</div></div></div>`).join('')||'<p class="note">Nicio notificare.</p>'}</section>
+ <section class="sec"><h2>Cine are grijă de ${esc(S.pet.name)}</h2>${S.members.map(m=>`<div class="mem"><span class="dot" style="background:${COLORS[m.id]||'#ddd'}">${esc(m.name.replace('Bunica ','')[0])}</span><div><b>${esc(m.name)}${m.id===me?' (tu)':''}</b><small>${esc(m.role)} · primește remindere și notificări</small></div></div>`).join('')}
+ <button class="btn wide" style="margin-top:10px" data-act="invite">${ic('plus',18)} Invită pe cineva</button></section>
+ <div class="promise"><h2>Familia e gratuită</h2><p>Oricâți membri, fără abonament. Pensiunea sau vecinul primesc acces temporar.</p></div>
+ <section class="sec"><h2>Jurnalul dozelor</h2>${logList(12)}</section>`},
+card(){const c=S.card,bgs=Object.entries(CBG);
+ return `${bar('Card pentru story')}<section class="sec" style="padding-top:4px"><img id="cimg" class="cardimg" alt="Cardul lui ${esc(S.pet.name)} pentru story">
+ <p class="note" style="text-align:center;margin:0 0 14px">Apasă Distribuie ca s-o trimiți direct în Instagram, sau ține apăsat pe imagine ca s-o salvezi.</p>
+ <h2>Fundal</h2><div class="swatches">${bgs.map(([k,v])=>`<button class="sw ${c.bg===k?'on':''}" style="background:${v.bg}" data-act="cbg" data-v="${k}" aria-label="${v.n}"></button>`).join('')}</div>
+ <div style="margin-top:14px">${[['badge',`Insigna „${vaccinat()}”`],['age','Vârsta și rasa'],['since','Zile de la ultimul vaccin']].map(([k,l])=>`<label class="tog">${l}<input type="checkbox" data-act="copt" data-v="${k}" ${c[k]?'checked':''}></label>`).join('')}</div>
+ ${vacOK()?'':'<p class="hint">Insigna apare doar când toate vaccinurile sunt la zi. Cardul nu minte.</p>'}
+ <div class="acts"><button class="btn pri" data-act="share-card">Distribuie</button><button class="btn" data-act="dl-card">Descarcă</button></div><div class="acts" style="margin-top:10px"><a class="btn" href="#fisa">Ce vede veterinarul</a></div></section>`},
+export(){const P=S.pet;return `${bar('Datele tale')}<div class="promise"><h2>Datele lui ${esc(P.name)} sunt ale tale</h2><p>Exportul e gratuit, oricând, pe orice plan. Nimic nu se blochează după un abonament.</p></div>
+ <section class="sec"><h2>Exportă</h2>
+ <button class="opt" data-act="cp-fisa">${ic('book2',26)}<div><b>Fișa medicală, ca text</b><small>Pentru veterinar, pensiune sau groomer. În aplicația reală: PDF.</small></div></button>
+ <button class="opt" data-act="dl-json">${ic('data',26)}<div><b>Descarcă toate datele (JSON)</b><small>${S.records.length} înregistrări, profil și remindere. Le poți muta oriunde.</small></div></button>
+ <a class="opt" href="#fisa" style="color:inherit;text-decoration:none">${ic('scan',26)}<div><b>Fișa prin link sau QR</b><small>Pagina pe care o deschide QR-ul din card.</small></div></a></section>
+ <section class="sec"><h2>Prototip</h2><p class="note" style="margin-top:0">Datele demo stau doar pe acest telefon. Aplicația merge și fără internet.</p><button class="btn wide" data-act="reset">Repornește demo-ul</button></section>`},
+fisa(){const P=S.pet,by=t=>S.records.filter(r=>t.includes(r.type)).sort((a,b)=>b.date.localeCompare(a.date));
+ const valid=r=>{const t=S.tracks.find(x=>x.id===r.track);return t?addD(r.date,t.days):''};
+ const tbl=(rows,cols)=>rows.length?`<table class="stack"><thead><tr>${cols.map(c=>`<th>${c[0]}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${cols.map(c=>`<td class="${c[2]||''}">${c[1](r)}</td>`).join('')}</tr>`).join('')}</tbody></table>`:'<p class="note">Nimic înregistrat.</p>';
+ return `<div class="bar"><a class="x" href="#export" aria-label="Înapoi">${ic('back',20)}</a><h1>Fișa medicală</h1></div>
+ <section class="sec" style="padding-top:6px"><p class="note" style="margin-top:0">Asta vede cine scanează QR-ul. Proprietarul poate opri link-ul oricând.</p>
+ <div style="display:flex;gap:14px;align-items:center;margin-bottom:14px"><img class="av" style="width:72px;height:72px;border-color:var(--sun)" src="${petImg()}" alt=""><div><h2 style="font-size:24px">${esc(P.name)}</h2><span class="badge ${vacOK()?'':'no'}" style="margin-top:6px">${vacOK()?vaccinat():'Vaccin întârziat'}</span></div></div>
+ <dl class="kv"><dt>Specie</dt><dd>${esc(P.species)}, ${P.sex==='F'?'femelă':'mascul'}</dd><dt>Rasă</dt><dd>${esc(P.breed)}</dd><dt>Născut</dt><dd>${fmt(P.birth)} (${age(P.birth)})</dd><dt>Greutate</dt><dd>${esc(P.weight)} kg</dd><dt>Microcip</dt><dd>${esc(P.chip)}</dd><dt>Verificat</dt><dd>${fmt(today())}</dd></dl></section>
+ <section class="sec"><h2>Vaccinuri</h2>${tbl(by(['vaccin']),[['Vaccin',r=>esc(r.product)],['Data',r=>fmt(r.date),'n'],['Lot',r=>esc(r.lot||'–')],['Valabil până',r=>valid(r)?fmt(valid(r)):'–','n']])}</section>
+ <section class="sec"><h2>Deparazitări</h2>${tbl(by(['intern','extern']),[['Produs',r=>esc(r.product)],['Tip',r=>r.type==='intern'?'Internă':'Externă'],['Data',r=>fmt(r.date),'n']])}</section>
+ <section class="sec"><h2>Tratamente</h2>${tbl(by(['trat']),[['Tratament',r=>esc(r.product)+(r.note?`<div class="note">${esc(r.note)}</div>`:'')],['Data',r=>fmt(r.date),'n']])}</section>`}
+};
+const CBG={sun:{n:'Galben',bg:'#ffcf3a',ink:'#1b1a17',soft:'#ffe17f',sub:'#4a4434'},sky:{n:'Albastru',bg:'#9ed2ff',ink:'#10223a',soft:'#c2e3ff',sub:'#2f4a68'},coral:{n:'Coral',bg:'#ff9a7a',ink:'#2a120b',soft:'#ffbca5',sub:'#5b2e22'},night:{n:'Noapte',bg:'#1b1a17',ink:'#fff8e1',soft:'#2b2924',sub:'#bdb6a2'}};
+
+/* ---------- install ---------- */
+let deferredPrompt=null;
+const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const isIOS=()=>/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;if(cur==='acasa')render()});
+addEventListener('appinstalled',()=>{deferredPrompt=null;S.seen.inst=1;save();render()});
+function installBanner(){if(standalone()||S.seen.inst)return '';
+ if(deferredPrompt)return `<div class="inst">${ic('data',20)}<span>Pune Botic pe ecranul telefonului, ca pe o aplicație.</span><button class="btn" data-act="install">Instalează</button><button class="x" data-act="inst-x" aria-label="Ascunde">${ic('x',18)}</button></div>`;
+ if(isIOS())return `<div class="inst">${ic('data',20)}<span>Instalează: apasă <b>Partajează</b> în Safari, apoi <b>Adaugă pe ecranul principal</b>.</span><button class="x" data-act="inst-x" aria-label="Ascunde">${ic('x',18)}</button></div>`;
+ return ''}
+function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
+const exportJSON=()=>JSON.stringify({exportat:nowStamp(),animal:S.pet,remindere:S.tracks,inregistrari:S.records,familie:S.members},null,2);
+async function cardBlob(){const src=$('#cimg')?.src;if(!src)return null;return (await fetch(src)).blob()}
+async function shareCard(){const b=await cardBlob();if(!b)return;const f=new File([b],`${S.pet.name}-botic.png`,{type:'image/png'});
+ if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:S.pet.name})}catch(e){}}else{download(b,f.name);toast('Imaginea s-a descărcat.')}}
+
+/* ---------- render ---------- */
+let cur='';
+function route(){const h=location.hash.slice(1);return V[h]?h:'acasa'}
+function render(){const r=route(),m=$('#v'),changed=r!==cur;cur=r;const st=m.scrollTop;m.innerHTML=V[r]();m.scrollTop=changed?0:st;
+ $('#tabs').innerHTML=TABS.map(([k,i,l])=>`<a href="#${k}" class="${k===r||(r==='fisa'&&k==='export')?'on':''}" ${k===r?'aria-current="page"':''}>${ic(i)}<span>${l}</span></a>`).join('');
+ const old=$('.fab');if(old)old.remove();
+ if(r==='carnet'||r==='acasa'){const b=document.createElement('button');b.className='btn sun fab';b.dataset.act='scan';b.innerHTML=ic('scan',20)+' Scanează';$('#shell').appendChild(b)}
+ if(r==='card')drawCard();}
+addEventListener('hashchange',render);
+
+/* ---------- sheet, toast ---------- */
+function sheet(title,body){closeSheet();const o=document.createElement('div');o.className='ov';o.id='ov';
+ o.innerHTML=`<div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="grab"></div><div class="sh-h"><h2>${esc(title)}</h2><button class="x" data-act="close" aria-label="Închide">${ic('x',20)}</button></div><div id="sb">${body}</div></div>`;
+ o.addEventListener('click',e=>{if(e.target===o)closeSheet()});$('#shell').appendChild(o);const f=o.querySelector('input,select,button.btn');if(f)f.focus()}
+function closeSheet(){const o=$('#ov');if(o)o.remove();clearTimeout(scanT)}
+let toastT;function toast(msg,act,fn){const old=$('.toast');if(old)old.remove();const t=document.createElement('div');t.className='toast';t.setAttribute('role','status');
+ t.innerHTML=`<span style="flex:1">${msg}</span>${act?`<button>${act}</button>`:''}`;if(act)t.querySelector('button').onclick=()=>{fn();t.remove()};
+ $('#shell').appendChild(t);clearTimeout(toastT);toastT=setTimeout(()=>t.remove(),5200)}
+async function copy(text,label){try{await navigator.clipboard.writeText(text);toast(`${label} copiat. Îl poți lipi unde ai nevoie.`)}
+ catch(e){sheet(label,`<p class="note" style="margin-top:0">Copierea automată e blocată aici. Selectează textul și copiază-l manual.</p><textarea class="fld" style="width:100%;height:50vh;font-size:13px;padding:10px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg)" readonly>${esc(text)}</textarea>`)}}
+
+/* ---------- dose logic ---------- */
+function give(id,force){const t=S.tracks.find(x=>x.id===id),f=info(t),T=today();
+ if(!force&&f.last){const ago=diff(T,f.last.date);if(ago<Math.max(2,t.days/2)){const w=mem(f.last.by).name,when2=ago===0?`azi la ${f.last.at.split('T')[1]}`:`acum ${zile(ago)}`;
+  sheet('Stai puțin',`<div class="hint" style="background:#cf351918;display:flex;gap:10px">${ic('warn',24)}<div><b>${esc(w)} a dat deja ${esc(t.product)} ${when2}.</b><br>${t.type==='vaccin'?'Vaccinul e deja înregistrat.':`Următoarea doză e abia pe ${fmt(f.due)}. O doză în plus poate face rău.`}</div></div>
+  <div class="acts"><button class="btn pri" data-act="close">Nu o mai dau</button><button class="btn warn" data-act="force" data-id="${id}">Înregistrează oricum</button></div>`);return}}
+ const wasLate=f.days<0;const r={id:uid(),track:id,type:t.type,product:t.product,date:T,lot:'',vet:t.type==='vaccin'?'Dr. Elena Popa, Cabinet VetLuna':'',by:S.me,at:nowStamp(),src:'manual',note:''};
+ S.records.push(r);save();closeSheet();render();
+ const others=S.members.filter(m=>m.id!==S.me).map(m=>m.name).join(' și ');
+ toast(`Gata. ${esc(others)} au primit notificare. Următoarea: ${fmt(addD(T,t.days))}${wasLate?', calculată de azi':''}.`,'Anulează',()=>{S.records=S.records.filter(x=>x.id!==r.id);save();render()})}
+
+/* ---------- forms ---------- */
+const opt=(v,cur2,l)=>`<option value="${esc(v)}" ${v===cur2?'selected':''}>${esc(l||v)}</option>`;
+function petForm(){const P=S.pet;sheet('Profilul lui '+P.name,`<form id="f-pet">
+ <div style="display:flex;gap:14px;align-items:center;margin-bottom:12px"><img class="av" id="pv" style="width:72px;height:72px;border-color:var(--sun)" src="${petImg()}" alt=""><label class="btn">Schimbă poza<input type="file" accept="image/*" id="pf" hidden></label></div>
+ <label class="fld"><span>Nume</span><input name="name" value="${esc(P.name)}" required></label>
+ <div class="two"><label class="fld"><span>Specie</span><select name="species">${opt('Câine',P.species)}${opt('Pisică',P.species)}</select></label><label class="fld"><span>Sex</span><select name="sex">${opt('M',P.sex,'Mascul')}${opt('F',P.sex,'Femelă')}</select></label></div>
+ <label class="fld"><span>Rasă</span><input name="breed" value="${esc(P.breed)}"></label>
+ <div class="two"><label class="fld"><span>Data nașterii</span><input type="date" name="birth" value="${esc(P.birth)}" required></label><label class="fld"><span>Greutate (kg)</span><input name="weight" inputmode="decimal" value="${esc(P.weight)}"></label></div>
+ <label class="fld"><span>Microcip (15 cifre)</span><input name="chip" inputmode="numeric" value="${esc(P.chip)}"></label>
+ <button class="btn pri wide">Salvează</button></form>`);
+ $('#pf').onchange=e=>{const file=e.target.files[0];if(!file)return;const img=new Image();img.onload=()=>{const c=document.createElement('canvas'),s=Math.min(1,600/Math.max(img.width,img.height));c.width=img.width*s;c.height=img.height*s;c.getContext('2d').drawImage(img,0,0,c.width,c.height);$('#pv').src=c.toDataURL('image/jpeg',.85);URL.revokeObjectURL(img.src)};img.src=URL.createObjectURL(file)}}
+function recForm(r){const e=r||{type:'intern',product:'',date:today(),lot:'',vet:'',note:''};
+ sheet(r?'Editează înregistrarea':'Adaugă în carnet',`<form id="f-rec" data-id="${r?r.id:''}">
+ <label class="fld"><span>Tip</span><select name="type">${Object.entries(TYPES).map(([k,v])=>opt(k,e.type,v.l)).join('')}</select></label>
+ <label class="fld"><span>Produs sau tratament</span><input name="product" list="pl" value="${esc(e.product)}" required placeholder="ex. NexGard"></label>
+ <datalist id="pl">${PRODUCTS.map(p=>`<option value="${esc(p.n)}">`).join('')}</datalist><div id="ph"></div>
+ <div class="two"><label class="fld"><span>Data reală</span><input type="date" name="date" value="${esc(e.date)}" required></label><label class="fld"><span>Lot</span><input name="lot" value="${esc(e.lot)}"></label></div>
+ <label class="fld"><span>Medic sau cabinet</span><input name="vet" value="${esc(e.vet)}"></label>
+ <label class="fld"><span>Notițe</span><textarea name="note" rows="2">${esc(e.note)}</textarea></label>
+ <button class="btn pri wide">${r?'Salvează':'Adaugă'}</button>${r?`<div class="acts"><button type="button" class="btn warn" data-act="del" data-id="${r.id}">Șterge</button></div>`:''}</form>`);
+ const f=$('#f-rec'),hint=()=>{const p=prod(f.product.value);$('#ph').innerHTML=p?`<div class="hint">Reminder automat: următoarea doză după <b>${zile(p.d)}</b> (${esc(p.why)}). Îl poți schimba oricând.</div>`:'';if(p)f.type.value=p.t};
+ f.product.addEventListener('input',hint);hint()}
+function attach(r){const p=prod(r.product);if(r.type==='trat')return null;
+ let t=S.tracks.find(x=>x.product.toLowerCase()===r.product.toLowerCase());if(t)return t.id;
+ if(p&&r.type!=='vaccin'){t=S.tracks.find(x=>x.type===r.type);if(t&&r.date>=(info(t).last?.date||'')){t.product=p.n;t.days=p.d;return t.id}}
+ if(p){t={id:uid(),type:r.type,product:p.n,days:p.d};S.tracks.push(t);return t.id}return null}
+document.addEventListener('submit',e=>{e.preventDefault();const f=e.target,d=Object.fromEntries(new FormData(f));
+ if(f.id==='f-pet'){const pv=$('#pv').src;Object.assign(S.pet,d,{photo:pv===DOGURL?S.pet.photo:pv});save();closeSheet();render();toast('Profil salvat.')}
+ if(f.id==='f-rec'){const id=f.dataset.id;if(id){const r=S.records.find(x=>x.id===id);Object.assign(r,d);r.track=attach(r)}else{const r={id:uid(),...d,by:S.me,at:d.date===today()?nowStamp():d.date+'T12:00',src:'manual'};r.track=attach(r);S.records.push(r)}
+  save();closeSheet();render();toast(id?'Înregistrare actualizată.':'Adăugat în carnet. Reminderul s-a recalculat după data reală.')}});
+
+/* ---------- scan ---------- */
+let scanT,scanPhoto='',scanMode='';
+const PAGE=`<svg viewBox="0 0 300 400" xmlns="http://www.w3.org/2000/svg"><rect width="300" height="400" fill="#fbf7ea"/>${[...Array(12)].map((_,i)=>`<line x1="16" x2="284" y1="${70+i*28}" y2="${70+i*28}" stroke="#c9d6ea" stroke-width="1"/>`).join('')}
+ <text x="150" y="40" text-anchor="middle" font-family="Sora,sans-serif" font-weight="700" font-size="16" fill="#2a3a8f">VACCINĂRI</text>
+ ${[[24,64,'Nobivac® Rabies','R118A07'],[24,150,'Nobivac® DHPPi+L','D877K02']].map(([x,y,n,l])=>`<g transform="translate(${x} ${y})"><rect width="130" height="58" rx="4" fill="#fff" stroke="#999" stroke-dasharray="3 2"/><text x="8" y="18" font-family="sans-serif" font-size="11" font-weight="700" fill="#1b1a17">${n}</text>${[...Array(18)].map((_,i)=>`<rect x="${8+i*4}" y="26" width="${i%3?1.5:2.5}" height="16" fill="#1b1a17"/>`).join('')}<text x="8" y="53" font-family="sans-serif" font-size="9" fill="#333">Lot ${l}</text></g>`).join('')}
+ <text x="168" y="100" font-family="Caveat,cursive" font-size="22" fill="#2a3a8f">${fmtHand(-1070)}</text><text x="168" y="186" font-family="Caveat,cursive" font-size="22" fill="#2a3a8f">${fmtHand(-1080)}</text>
+ <circle cx="236" cy="128" r="30" fill="none" stroke="#3e4fd0" stroke-opacity=".45" stroke-width="3"/><text x="236" y="132" text-anchor="middle" font-family="sans-serif" font-size="8" fill="#3e4fd0" fill-opacity=".6">MED. VET.</text>
+ <text x="24" y="262" font-family="Sora,sans-serif" font-weight="700" font-size="13" fill="#2a3a8f">DEPARAZITĂRI</text>
+ <text x="24" y="300" font-family="Caveat,cursive" font-size="24" fill="#2a3a8f">Drontal plus  ${fmtHand(-460)}</text>
+ <text x="24" y="356" font-family="Caveat,cursive" font-size="24" fill="#2a3a8f">Milbemax  ${fmtHand(-367)}</text></svg>`;
+function fmtHand(o){const d=parse(addD(today(),o));return `${pad(d.getDate())}.${pad(d.getMonth()+1)}.${String(d.getFullYear()).slice(2)}`}
+const BOX=`<svg viewBox="0 0 300 400" xmlns="http://www.w3.org/2000/svg"><rect width="300" height="400" fill="#dcd6c4"/><path d="M60 110l120-40 70 40v200l-120 40-70-40z" fill="#5b3fa0"/><path d="M60 110l70 40v200l-70-40z" fill="#47307f"/><path d="M130 150l120-40v200l-120 40z" fill="#6c4fc0"/><text x="190" y="190" text-anchor="middle" font-family="Sora,sans-serif" font-weight="800" font-size="22" fill="#fff" transform="rotate(-18 190 190)">Bravecto</text><text x="190" y="216" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#e7defc" transform="rotate(-18 190 216)">500 mg · 10–20 kg</text><text x="196" y="262" text-anchor="middle" font-family="sans-serif" font-weight="700" font-size="13" fill="#ffcf3a" transform="rotate(-18 196 262)">12 săptămâni</text></svg>`;
+function scanStart(){scanPhoto='';sheet('Scanează',`<p class="note" style="margin-top:0">Prima scanare completă e gratuită. Confirmi fiecare rând înainte de import.</p>
+ <button class="opt" data-act="scan-go" data-v="page">${ic('book2',30)}<div><b>Carnetul de hârtie</b><small>Vaccinuri și deparazitări, inclusiv scrise de mână</small></div></button>
+ <button class="opt" data-act="scan-go" data-v="box">${ic('box',30)}<div><b>Cutia sau eticheta produsului</b><small>Aplicația află intervalul și setează reminderul</small></div></button>
+ <label class="btn wide" style="margin-top:4px">Folosește o poză din telefon<input type="file" accept="image/*" id="sp" hidden></label>
+ <p class="note">În prototip, datele extrase sunt demonstrative, chiar dacă alegi o poză a ta.</p>`);
+ $('#sp').onchange=e=>{const file=e.target.files[0];if(file){scanPhoto=URL.createObjectURL(file);scanGo('page')}}}
+function scanGo(mode){scanMode=mode;sheet(mode==='page'?'Citesc carnetul…':'Citesc cutia…',`<div class="scanbox">${scanPhoto?`<img src="${scanPhoto}" alt="">`:mode==='page'?PAGE:BOX}<div class="beam"></div></div><p class="note" style="text-align:center">Caut etichete de vaccin, date, ștampile și produse</p>`);
+ scanT=setTimeout(mode==='page'?scanPage:scanBox,2200)}
+const FOUND=()=>[{type:'vaccin',product:'Nobivac Rabies',date:addD(today(),-1070),lot:'R118A07',c:.97,how:'print'},{type:'vaccin',product:'Nobivac DHPPi+L',date:addD(today(),-1080),lot:'D877K02',c:.95,how:'print'},
+ {type:'intern',product:'Drontal Plus',date:addD(today(),-460),lot:'',c:.71,how:'hand',raw:`Drontal plus ${fmtHand(-460)}`},{type:'intern',product:'Milbemax',date:addD(today(),-367),lot:'',c:.64,how:'hand',raw:`Milbemax ${fmtHand(-367)}`}];
+function scanPage(){const F=FOUND();sheet('Verifică ce am găsit',`<p class="note" style="margin-top:0">${F.length} înregistrări găsite. Cele scrise de mână au nevoie de o privire.</p><form id="f-scan">
+ ${F.map((r,i)=>`<div class="cf"><input type="checkbox" name="ok${i}" checked aria-label="Importă rândul ${i+1}"><div><b>${TYPES[r.type].l}</b><span class="conf ${r.c>.9?'hi':'lo'}">${r.c>.9?'sigur':'verifică'}</span><br>
+ <span class="crop ${r.how==='print'?'print':''}">${esc(r.how==='print'?r.product+' · Lot '+r.lot:r.raw)}</span>
+ <div class="two"><input name="p${i}" value="${esc(r.product)}" aria-label="Produs"><input type="date" name="d${i}" value="${r.date}" aria-label="Data"></div></div></div>`).join('')}
+ <button class="btn pri wide">Importă în carnet</button></form>`);
+ $('#f-scan').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target);let n=0;
+  F.forEach((r,i)=>{if(!f.get('ok'+i))return;const p=String(f.get('p'+i)).trim(),d=String(f.get('d'+i));if(S.records.some(x=>x.product===p&&x.date===d))return;
+   const rec={id:uid(),type:r.type,product:p,date:d,lot:r.lot,vet:r.type==='vaccin'?'din carnetul de hârtie':'',by:S.me,at:d+'T12:00',src:'scan',note:''};rec.track=S.tracks.find(t=>t.product===p)?.id||null;S.records.push(rec);n++});
+  save();closeSheet();location.hash='carnet';S.filter='all';render();toast(n?`${n} înregistrări importate. Poza originală rămâne atașată.`:'Erau deja în carnet. Nimic dublat.')}}
+function scanBox(){const p=prod('Bravecto (comprimat)'),ext=S.tracks.find(t=>t.type==='extern');
+ sheet('Am recunoscut produsul',`<div class="hint"><b>Bravecto 500 mg, comprimat masticabil</b><span class="conf hi">sigur</span><br>Antiparazitar extern pentru câini de 10–20 kg.</div>
+ <p style="margin:0 0 12px">Interval propus: <b>12 săptămâni (${zile(p.d)})</b>, în loc de ${zile(ext.days)} cât avea ${esc(ext.product)}.</p>
+ ${(w=>w<10||w>20)(parseFloat(String(S.pet.weight).replace(',','.')))?`<div class="hint" style="background:#cf351918">${ic('warn',18)} ${esc(S.pet.name)} are ${esc(S.pet.weight)} kg, sub intervalul de pe cutie. În aplicația reală, verificarea greutății te-ar opri aici. Întreabă veterinarul.</div>`:''}
+ <form id="f-box"><label class="fld"><span>Când l-ai dat</span><input type="date" name="d" value="${today()}" required></label>
+ <label class="tog" style="border:0">Înlocuiește ${esc(ext.product)} în remindere<input type="checkbox" name="rep" checked></label>
+ <button class="btn pri wide">Salvează și setează reminderul</button></form>`);
+ $('#f-box').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target),d=String(f.get('d'));let t=ext;
+  if(f.get('rep')){t.product=p.n;t.days=p.d}else{t={id:uid(),type:'extern',product:p.n,days:p.d};S.tracks.push(t)}
+  S.records.push({id:uid(),track:t.id,type:'extern',product:p.n,date:d,lot:'',vet:'',by:S.me,at:d===today()?nowStamp():d+'T12:00',src:'manual',note:'Adăugat din poza cutiei'});
+  save();closeSheet();location.hash='acasa';render();toast(`Reminder setat: următoarea doză pe ${fmt(addD(d,p.d))}.`)}}
+
+/* ---------- story card ---------- */
+const loadImg=src=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=src});
+function rr(x,X,Y,W,H,R){x.beginPath();x.moveTo(X+R,Y);x.arcTo(X+W,Y,X+W,Y+H,R);x.arcTo(X+W,Y+H,X,Y+H,R);x.arcTo(X,Y+H,X,Y,R);x.arcTo(X,Y,X+W,Y,R);x.closePath()}
+let drawing=0;
+async function drawCard(){const my=++drawing,c=document.createElement('canvas');c.width=1080;c.height=1920;const x=c.getContext('2d'),th=CBG[S.card.bg],P=S.pet,o=S.card;
+ try{await Promise.all([document.fonts.load('800 120px Sora'),document.fonts.load('700 48px "Nunito Sans"')])}catch(e){}
+ x.fillStyle=th.bg;x.fillRect(0,0,1080,1920);x.fillStyle=th.soft;x.beginPath();x.arc(1000,170,330,0,7);x.fill();x.beginPath();x.arc(40,1240,250,0,7);x.fill();
+ x.fillStyle=th.ink;x.font='800 60px Sora, sans-serif';x.fillText('botic',90,160);
+ let img;try{img=await loadImg(petImg())}catch(e){img=await loadImg(DOGURL)}
+ x.fillStyle='#fff';x.beginPath();x.arc(540,600,300,0,7);x.fill();x.save();x.beginPath();x.arc(540,600,280,0,7);x.clip();
+ const s=Math.max(560/img.width,560/img.height),w=img.width*s,h=img.height*s;x.drawImage(img,540-w/2,600-h/2,w,h);x.restore();
+ x.textAlign='center';x.fillStyle=th.ink;let fs=170;x.font=`800 ${fs}px Sora, sans-serif`;while(x.measureText(P.name).width>900&&fs>70){fs-=10;x.font=`800 ${fs}px Sora, sans-serif`}x.fillText(P.name,540,1060);
+ let y=1060;if(o.age){x.fillStyle=th.sub;x.font='700 50px "Nunito Sans", sans-serif';y+=76;x.fillText(`${P.breed} · ${age(P.birth)}`,540,y)}
+ if(o.badge&&vacOK()){x.font='800 50px Sora, sans-serif';const t=vaccinat(),bw=x.measureText(t).width+150;y+=50;x.fillStyle='#11704f';rr(x,540-bw/2,y,bw,96,48);x.fill();
+  x.strokeStyle='#fff';x.lineWidth=10;x.lineCap='round';x.lineJoin='round';const cx=540-bw/2+58;x.beginPath();x.moveTo(cx-18,y+48);x.lineTo(cx-4,y+62);x.lineTo(cx+20,y+34);x.stroke();
+  x.fillStyle='#fff';x.textAlign='left';x.fillText(t,cx+42,y+66);x.textAlign='center';y+=96}
+ if(o.since&&lastVac()){const n=diff(today(),lastVac());y+=105;x.fillStyle=th.ink;x.font='800 84px Sora, sans-serif';x.fillText(String(n),540,y);x.fillStyle=th.sub;x.font='700 40px "Nunito Sans", sans-serif';x.fillText(`${n===1?'zi':'zile'} de la ultimul vaccin`,540,y+52)}
+ x.fillStyle='#fff';rr(x,80,1560,920,280,40);x.fill();
+ if(window.qrcode){const q=qrcode(0,'M');q.addData(FISA_URL);q.make();const N=q.getModuleCount(),sz=220,cs=sz/N;x.fillStyle='#1b1a17';for(let r=0;r<N;r++)for(let k=0;k<N;k++)if(q.isDark(r,k))x.fillRect(110+k*cs,1590+r*cs,cs+.5,cs+.5)}
+ x.textAlign='left';x.fillStyle='#1b1a17';x.font='800 52px Sora, sans-serif';x.fillText('Fișa medicală',370,1670);x.fillStyle='#5a564c';x.font='700 36px "Nunito Sans", sans-serif';x.fillText('Scanează pentru veterinar,',370,1728);x.fillText('pensiune sau groomer',370,1774);
+ if(my!==drawing)return;const el=$('#cimg');if(el)el.src=c.toDataURL('image/png')}
+
+/* ---------- clicks ---------- */
+function fisaText(){const P=S.pet,L=[`FIȘA MEDICALĂ · ${P.name}`,`${P.species}, ${P.breed}, ${P.sex==='F'?'femelă':'mascul'}, născut ${fmt(P.birth)}`,`Microcip: ${P.chip} · Greutate: ${P.weight} kg`,`Stare vaccinuri: ${vacOK()?'la zi':'întârziat'} (verificat ${fmt(today())})`,''];
+ for(const[k,l]of[['vaccin','VACCINURI'],['intern','DEPARAZITARE INTERNĂ'],['extern','DEPARAZITARE EXTERNĂ'],['trat','TRATAMENTE']]){L.push(l);S.records.filter(r=>r.type===k).sort((a,b)=>b.date.localeCompare(a.date)).forEach(r=>L.push(`- ${fmt(r.date)}: ${r.product}${r.lot?' (lot '+r.lot+')':''}${r.note?' – '+r.note:''}`));L.push('')}
+ return L.join('\n')}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,id=b.dataset.id,v=b.dataset.v;
+ if(a==='copt'){S.card[v]=b.checked;save();drawCard();return}
+ if(b.tagName==='A')e.preventDefault();
+ ({give:()=>give(id),force:()=>give(id,true),close:closeSheet,go:()=>location.hash=v,pet:petForm,add:()=>recForm(),rec:()=>recForm(S.records.find(r=>r.id===id)),
+  del:()=>{const r=S.records.find(x=>x.id===id);S.records=S.records.filter(x=>x.id!==id);save();closeSheet();render();toast('Înregistrare ștearsă.','Anulează',()=>{S.records.push(r);save();render()})},
+  filter:()=>{S.filter=v;save();render()},me:()=>{S.me=id;save();render();toast(`Acum folosești aplicația ca ${esc(mem(id).name)}.`)},
+  invite:()=>sheet('Invită în familie',`<p style="margin-top:0">Trimite link-ul pe WhatsApp sau SMS. Cine îl deschide vede carnetul lui ${esc(S.pet.name)} și primește remindere.</p><div class="hint">example.org/botic/i/K7Q2-BRUNO</div><label class="fld"><span>Rol</span><select><option>Familie (poate adăuga doze)</option><option>Îngrijitor temporar, 14 zile</option><option>Doar citire (pensiune)</option></select></label><p class="note">Link demonstrativ, în prototip nu trimite nimic.</p>`),
+  cbg:()=>{S.card.bg=v;save();render()},scan:scanStart,'scan-go':()=>scanGo(v),
+  'cp-json':()=>copy(JSON.stringify({exportat:nowStamp(),animal:S.pet,remindere:S.tracks,inregistrari:S.records,familie:S.members},(k,val)=>k==='photo'&&val?'(imagine)':val,2),'Exportul JSON'),
+  'cp-fisa':()=>copy(fisaText(),'Fișa medicală'),
+  'dl-json':()=>{download(new Blob([exportJSON()],{type:'application/json'}),`${S.pet.name}-botic-${today()}.json`);toast('Exportul s-a descărcat.')},
+  'share-card':shareCard,'dl-card':async()=>{const b=await cardBlob();if(b){download(b,`${S.pet.name}-botic.png`)}},
+  install:async()=>{if(!deferredPrompt)return;deferredPrompt.prompt();await deferredPrompt.userChoice;deferredPrompt=null;render()},
+  'inst-x':()=>{S.seen.inst=1;save();render()},
+  reset:()=>sheet('Repornești demo-ul?',`<p style="margin-top:0">Se șterg modificările tale și revin datele lui Bruno.</p><div class="acts"><button class="btn" data-act="close">Nu</button><button class="btn warn" data-act="reset2">Da, repornește</button></div>`),
+  reset2:()=>{S=seed();save();closeSheet();location.hash='acasa';render();toast('Demo repornit.')},
+  tour:()=>sheet('Tur demo',`<ol style="padding-left:20px;margin-top:0"><li>Apasă <b>Am dat-o</b> la Milbemax, care e întârziat. Reminderul se recalculează de azi.</li><li>În <b>Familie</b>, treci pe Mihai: vezi notificarea. Încearcă să dai din nou: aplicația te oprește.</li><li>Apasă <b>Scanează</b> și importă carnetul de hârtie, apoi cutia de Bravecto.</li><li>În <b>Card</b>, alege fundalul și salvează imaginea pentru story.</li><li>În <b>Export</b>, vezi fișa pe care o deschide QR-ul.</li></ol><button class="btn pri wide" data-act="close">Încep</button>`)
+ })[a]?.()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
+render();
+if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
